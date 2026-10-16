@@ -8,18 +8,21 @@ const links = [
 
 export function Sidebar() {
   return (
-    <aside className="w-56 shrink-0 border-r border-slate-800 p-4">
-      <nav aria-label="Основная навигация" className="flex flex-col gap-2">
+    <aside className="w-full md:w-[240px] shrink-0 border-b md:border-b-0 md:border-r bg-sidebar border-border p-4">
+      <nav
+        aria-label="Основная навигация"
+        className="flex flex-row flex-wrap md:flex-col gap-2"
+      >
         {links.map(({ to, label }) => (
           <NavLink
             key={to}
             to={to}
             end={to === '/'}
             className={({ isActive }) =>
-              `rounded-lg px-4 py-3 ${
+              `rounded-lg px-4 py-3 transition-colors duration-200 motion-reduce:transition-none ${
                 isActive
-                  ? 'bg-slate-800 text-white'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-surface text-accent'
+                  : 'text-secondary hover:text-primary hover:bg-hover'
               }`
             }
           >

@@ -5,13 +5,13 @@ import { Sidebar } from '@/widgets/Sidebar'
 
 export function MainLayout() {
   return (
-    <div className="flex min-h-screen flex-col bg-black text-white">
+    <div className="flex min-h-screen flex-col bg-app text-primary">
       <Header />
 
-      <div className="flex flex-1">
+      <div className="flex flex-1 flex-col md:flex-row">
         <Sidebar />
 
-        <main className="min-w-0 flex-1 p-6">
+        <main className="min-w-0 flex-1 p-4 md:p-8">
           <Outlet />
         </main>
       </div>
