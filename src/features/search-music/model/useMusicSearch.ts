@@ -5,7 +5,7 @@ export function useMusicSearch(query: string) {
   const term = query.trim()
   return useQuery({
     queryKey: ['artists', term],
-    queryFn: () => searchArtists(term),
+    queryFn: ({ signal }) => searchArtists(term, signal),
     enabled: term.length >= 2,
     refetchOnWindowFocus: false,
   })

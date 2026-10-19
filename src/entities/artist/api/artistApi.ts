@@ -1,7 +1,7 @@
 import { musicbrainzApi } from '@/shared/api/musicbrainz'
 import type { MusicBrainzArtistSearchResponse } from '../model/types'
 
-export async function searchArtists(query: string) {
+export async function searchArtists(query: string, signal?: AbortSignal) {
   const response = await musicbrainzApi.get<MusicBrainzArtistSearchResponse>(
     'artist/',
     {
@@ -9,6 +9,7 @@ export async function searchArtists(query: string) {
         query,
         limit: 10,
       },
+      signal,
     },
   )
 
