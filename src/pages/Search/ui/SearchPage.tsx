@@ -2,14 +2,20 @@ import { Input } from '@/shared/ui/Input'
 import { ArtistCard } from '@/entities/artist'
 import { useState } from 'react'
 import { useDebounce } from '@/shared/hooks/useDebounce'
-import { useMusicSearch } from '@/features/search-music'
 import { Loader } from '@/shared/ui/Loader'
 import { Button } from '@/shared/ui/Button'
+import { useMusicSearch, useAlbumSearch } from '@/features/search-music'
+import { AlbumCard, formatArtistCredit } from '@/entities/album'
 
+type SearchType = 'artist' | 'album'
 export function SearchPage() {
   const [query, setQuery] = useState('')
+  const [searchType, setSearchType] = useState<SearchType>('artist')
   const debouncedQuery = useDebounce(query, 500)
-  const { data, isFetching, isError, refetch } = useMusicSearch(debouncedQuery)
+  const artistSearch = useMusicSearch(debouncedQuery, searchType === 'artist')
+  const albumSearch = useAlbumSearch(debouncedQuery, searchType === 'album')
+  const { isFetching, isError, refetch } =
+    searchType === 'artist' ? artistSearch : albumSearch
   const canShowResults = query.trim().length >= 2
   return (
     <div>
@@ -30,9 +36,27 @@ export function SearchPage() {
         />
         {query.trim().length < 2 && (
           <p className="mt-2 text-sm text-secondary">
-            Введите минимум 2 символа для поиска исполнителей.
+            Введите минимум 2 символа для поиска.
           </p>
         )}
+      </div>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={() => setSearchType('artist')}
+          aria-pressed={searchType === 'artist'}
+          className="min-h-11 rounded-full bg-surface px-4 text-secondary aria-pressed:bg-accent aria-pressed:text-app"
+        >
+          Исполнители
+        </button>
+        <button
+          type="button"
+          onClick={() => setSearchType('album')}
+          aria-pressed={searchType === 'album'}
+          className="min-h-11 rounded-full bg-surface px-4 text-secondary aria-pressed:bg-accent aria-pressed:text-app"
+        >
+          Альбомы
+        </button>
       </div>
       {canShowResults && (
         <div className="mt-10">
@@ -51,17 +75,38 @@ export function SearchPage() {
               </Button>
             </div>
           )}
-          {data?.artists.length === 0 && !isFetching && (
-            <p role="status" className="mt-4 text-sm text-secondary">
-              Ничего не нашли. Попробуй изменить запрос.
-            </p>
+          {searchType === 'artist' &&
+            artistSearch.data?.artists.length === 0 &&
+            !isFetching && (
+              <p role="status" className="mt-4 text-sm text-secondary">
+                Ничего не нашли. Попробуй изменить запрос.
+              </p>
+            )}
+          {searchType === 'artist' && (
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+              {artistSearch.data?.artists.map((artist) => (
+                <ArtistCard key={artist.id} name={artist.name} />
+              ))}
+            </div>
           )}
-
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-            {data?.artists.map((artist) => (
-              <ArtistCard key={artist.id} name={artist.name} />
-            ))}
-          </div>
+          {searchType === 'album' &&
+            albumSearch.data?.['release-groups'].length === 0 &&
+            !isFetching && (
+              <p role="status" className="mt-4 text-sm text-secondary">
+                Ничего не нашли. Попробуй изменить запрос.
+              </p>
+            )}
+          {searchType === 'album' && (
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+              {albumSearch.data?.['release-groups'].map((album) => (
+                <AlbumCard
+                  key={album.id}
+                  title={album.title}
+                  artistName={formatArtistCredit(album['artist-credit'])}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
