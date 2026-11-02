@@ -1,3 +1,5 @@
+import type { MusicBrainzArtistCredit } from '@/shared/api/musicbrainzTypes'
+
 export type MusicBrainzReleaseGroup = {
   id: string
   title: string
@@ -10,13 +12,4 @@ export type MusicBrainzReleaseGroupSearchResponse = {
   'release-groups': MusicBrainzReleaseGroup[]
   count: number
   offset: number
-}
-
-export type MusicBrainzArtistCredit = {
-  name: string
-  artist: {
-    id: string
-    name: string
-  }
-  joinphrase?: string
 }

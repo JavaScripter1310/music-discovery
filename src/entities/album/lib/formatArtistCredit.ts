@@ -1,4 +1,4 @@
-import type { MusicBrainzArtistCredit } from '../model/types'
+import type { MusicBrainzArtistCredit } from '@/shared/api/musicbrainzTypes'
 
 export function formatArtistCredit(
   credits?: MusicBrainzArtistCredit[],

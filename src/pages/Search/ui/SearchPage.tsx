@@ -4,18 +4,32 @@ import { useState } from 'react'
 import { useDebounce } from '@/shared/hooks/useDebounce'
 import { Loader } from '@/shared/ui/Loader'
 import { Button } from '@/shared/ui/Button'
-import { useMusicSearch, useAlbumSearch } from '@/features/search-music'
+import {
+  useMusicSearch,
+  useAlbumSearch,
+  useRecordingSearch,
+} from '@/features/search-music'
 import { AlbumCard, formatArtistCredit } from '@/entities/album'
+import { RecordingCard } from '@/entities/recording'
 
-type SearchType = 'artist' | 'album'
+type SearchType = 'artist' | 'album' | 'track'
 export function SearchPage() {
   const [query, setQuery] = useState('')
   const [searchType, setSearchType] = useState<SearchType>('artist')
   const debouncedQuery = useDebounce(query, 500)
   const artistSearch = useMusicSearch(debouncedQuery, searchType === 'artist')
   const albumSearch = useAlbumSearch(debouncedQuery, searchType === 'album')
-  const { isFetching, isError, refetch } =
-    searchType === 'artist' ? artistSearch : albumSearch
+  const recordingSearch = useRecordingSearch(
+    debouncedQuery,
+    searchType === 'track',
+  )
+  const activeSearch = {
+    artist: artistSearch,
+    album: albumSearch,
+    track: recordingSearch,
+  }[searchType]
+
+  const { isFetching, isError, refetch } = activeSearch
   const canShowResults = query.trim().length >= 2
   return (
     <div>
@@ -56,6 +70,14 @@ export function SearchPage() {
           className="min-h-11 rounded-full bg-surface px-4 text-secondary aria-pressed:bg-accent aria-pressed:text-app"
         >
           Альбомы
+        </button>
+        <button
+          type="button"
+          onClick={() => setSearchType('track')}
+          aria-pressed={searchType === 'track'}
+          className="min-h-11 rounded-full bg-surface px-4 text-secondary aria-pressed:bg-accent aria-pressed:text-app"
+        >
+          Треки
         </button>
       </div>
       {canShowResults && (
@@ -107,6 +129,24 @@ export function SearchPage() {
               ))}
             </div>
           )}
+          {searchType === 'track' && (
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+              {recordingSearch.data?.recordings?.map((recording) => (
+                <RecordingCard
+                  key={recording.id}
+                  title={recording.title}
+                  artistName={formatArtistCredit(recording['artist-credit'])}
+                />
+              ))}
+            </div>
+          )}
+          {searchType === 'track' &&
+            recordingSearch.data?.recordings.length === 0 &&
+            !isFetching && (
+              <p role="status" className="mt-4 text-sm text-secondary">
+                Ничего не нашли. Попробуй изменить запрос.
+              </p>
+            )}
         </div>
       )}
     </div>
