@@ -13,3 +13,5 @@ export type MusicBrainzReleaseGroupSearchResponse = {
   count: number
   offset: number
 }
+
+export type AlbumTypeFilter = 'all' | 'album' | 'ep' | 'single'

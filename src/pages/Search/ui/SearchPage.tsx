@@ -11,14 +11,23 @@ import {
 import { AlbumCard, formatArtistCredit } from '@/entities/album'
 import { RecordingCard } from '@/entities/recording'
 import { useSearchParams } from 'react-router'
+import type { AlbumTypeFilter } from '@/entities/album'
 
 type SearchType = 'artist' | 'album' | 'track'
+
 export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const query = searchParams.get('q') ?? ''
   const typeParam = searchParams.get('type')
   const searchType: SearchType =
     typeParam === 'album' || typeParam === 'track' ? typeParam : 'artist'
+  const albumTypeParam = searchParams.get('albumType')
+  const albumType: AlbumTypeFilter =
+    albumTypeParam === 'album' ||
+    albumTypeParam === 'ep' ||
+    albumTypeParam === 'single'
+      ? albumTypeParam
+      : 'all'
   const pageParam = Number(searchParams.get('page') ?? '1')
   const page = Number.isSafeInteger(pageParam) && pageParam >= 1 ? pageParam : 1
   const offset = (page - 1) * 10
@@ -32,6 +41,7 @@ export function SearchPage() {
     debouncedQuery,
     searchType === 'album',
     offset,
+    albumType,
   )
   const recordingSearch = useRecordingSearch(
     debouncedQuery,
@@ -77,6 +87,24 @@ export function SearchPage() {
     } else {
       nextParams.set('page', String(nextPage))
     }
+    setSearchParams(nextParams)
+  }
+  const handleAlbumTypeChange = (value: string) => {
+    if (
+      value !== 'all' &&
+      value !== 'album' &&
+      value !== 'ep' &&
+      value !== 'single'
+    ) {
+      return
+    }
+    const nextParams = new URLSearchParams(searchParams)
+    if (value === 'all') {
+      nextParams.delete('albumType')
+    } else {
+      nextParams.set('albumType', value)
+    }
+    nextParams.delete('page')
     setSearchParams(nextParams)
   }
   return (
@@ -128,6 +156,27 @@ export function SearchPage() {
           Треки
         </button>
       </div>
+      {searchType === 'album' && (
+        <div className="mt-6">
+          <label
+            htmlFor="album-type"
+            className="mb-2 block text-sm text-secondary"
+          >
+            Тип релиза
+          </label>
+          <select
+            id="album-type"
+            value={albumType}
+            onChange={(event) => handleAlbumTypeChange(event.target.value)}
+            className="h-12 rounded-xl border border-border bg-surface px-4 text-primary"
+          >
+            <option value="all">Все типы</option>
+            <option value="album">Альбомы</option>
+            <option value="ep">EP</option>
+            <option value="single">Синглы</option>
+          </select>
+        </div>
+      )}
       {canShowResults && (
         <div className="mt-10">
           {isFetching && <Loader />}
