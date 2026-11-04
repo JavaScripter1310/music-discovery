@@ -1,6 +1,5 @@
 import { Input } from '@/shared/ui/Input'
 import { ArtistCard } from '@/entities/artist'
-import { useState } from 'react'
 import { useDebounce } from '@/shared/hooks/useDebounce'
 import { Loader } from '@/shared/ui/Loader'
 import { Button } from '@/shared/ui/Button'
@@ -11,11 +10,15 @@ import {
 } from '@/features/search-music'
 import { AlbumCard, formatArtistCredit } from '@/entities/album'
 import { RecordingCard } from '@/entities/recording'
+import { useSearchParams } from 'react-router'
 
 type SearchType = 'artist' | 'album' | 'track'
 export function SearchPage() {
-  const [query, setQuery] = useState('')
-  const [searchType, setSearchType] = useState<SearchType>('artist')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const query = searchParams.get('q') ?? ''
+  const typeParam = searchParams.get('type')
+  const searchType: SearchType =
+    typeParam === 'album' || typeParam === 'track' ? typeParam : 'artist'
   const debouncedQuery = useDebounce(query, 500)
   const artistSearch = useMusicSearch(debouncedQuery, searchType === 'artist')
   const albumSearch = useAlbumSearch(debouncedQuery, searchType === 'album')
@@ -31,6 +34,20 @@ export function SearchPage() {
 
   const { isFetching, isError, refetch } = activeSearch
   const canShowResults = query.trim().length >= 2
+  const handleQueryChange = (value: string) => {
+    const nextParams = new URLSearchParams(searchParams)
+    if (value.trim().length > 0) {
+      nextParams.set('q', value)
+    } else {
+      nextParams.delete('q')
+    }
+    setSearchParams(nextParams, { replace: true })
+  }
+  const handleTypeChange = (type: SearchType) => {
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.set('type', type)
+    setSearchParams(nextParams)
+  }
   return (
     <div>
       <h1 className="text-[32px] font-bold">Что будем искать?</h1>
@@ -46,7 +63,7 @@ export function SearchPage() {
           type="search"
           placeholder="Исполнитель, альбом или композиция..."
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => handleQueryChange(event.target.value)}
         />
         {query.trim().length < 2 && (
           <p className="mt-2 text-sm text-secondary">
@@ -57,7 +74,7 @@ export function SearchPage() {
       <div className="mt-6 flex flex-wrap gap-3">
         <button
           type="button"
-          onClick={() => setSearchType('artist')}
+          onClick={() => handleTypeChange('artist')}
           aria-pressed={searchType === 'artist'}
           className="min-h-11 rounded-full bg-surface px-4 text-secondary aria-pressed:bg-accent aria-pressed:text-app"
         >
@@ -65,7 +82,7 @@ export function SearchPage() {
         </button>
         <button
           type="button"
-          onClick={() => setSearchType('album')}
+          onClick={() => handleTypeChange('album')}
           aria-pressed={searchType === 'album'}
           className="min-h-11 rounded-full bg-surface px-4 text-secondary aria-pressed:bg-accent aria-pressed:text-app"
         >
@@ -73,7 +90,7 @@ export function SearchPage() {
         </button>
         <button
           type="button"
-          onClick={() => setSearchType('track')}
+          onClick={() => handleTypeChange('track')}
           aria-pressed={searchType === 'track'}
           className="min-h-11 rounded-full bg-surface px-4 text-secondary aria-pressed:bg-accent aria-pressed:text-app"
         >
