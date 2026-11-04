@@ -19,12 +19,24 @@ export function SearchPage() {
   const typeParam = searchParams.get('type')
   const searchType: SearchType =
     typeParam === 'album' || typeParam === 'track' ? typeParam : 'artist'
+  const pageParam = Number(searchParams.get('page') ?? '1')
+  const page = Number.isSafeInteger(pageParam) && pageParam >= 1 ? pageParam : 1
+  const offset = (page - 1) * 10
   const debouncedQuery = useDebounce(query, 500)
-  const artistSearch = useMusicSearch(debouncedQuery, searchType === 'artist')
-  const albumSearch = useAlbumSearch(debouncedQuery, searchType === 'album')
+  const artistSearch = useMusicSearch(
+    debouncedQuery,
+    searchType === 'artist',
+    offset,
+  )
+  const albumSearch = useAlbumSearch(
+    debouncedQuery,
+    searchType === 'album',
+    offset,
+  )
   const recordingSearch = useRecordingSearch(
     debouncedQuery,
     searchType === 'track',
+    offset,
   )
   const activeSearch = {
     artist: artistSearch,
@@ -34,6 +46,10 @@ export function SearchPage() {
 
   const { isFetching, isError, refetch } = activeSearch
   const canShowResults = query.trim().length >= 2
+  const totalPages = Math.max(
+    1,
+    Math.ceil((activeSearch.data?.count ?? 0) / 10),
+  )
   const handleQueryChange = (value: string) => {
     const nextParams = new URLSearchParams(searchParams)
     if (value.trim().length > 0) {
@@ -41,11 +57,26 @@ export function SearchPage() {
     } else {
       nextParams.delete('q')
     }
+    nextParams.delete('page')
     setSearchParams(nextParams, { replace: true })
   }
   const handleTypeChange = (type: SearchType) => {
     const nextParams = new URLSearchParams(searchParams)
     nextParams.set('type', type)
+    nextParams.delete('page')
+    setSearchParams(nextParams)
+  }
+  const handlePageChange = (nextPage: number) => {
+    if (!Number.isSafeInteger(nextPage) || nextPage < 1) {
+      return
+    }
+    const nextParams = new URLSearchParams(searchParams)
+
+    if (nextPage === 1) {
+      nextParams.delete('page')
+    } else {
+      nextParams.set('page', String(nextPage))
+    }
     setSearchParams(nextParams)
   }
   return (
@@ -164,6 +195,29 @@ export function SearchPage() {
                 Ничего не нашли. Попробуй изменить запрос.
               </p>
             )}
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Button
+              onClick={() => handlePageChange(page - 1)}
+              disabled={page <= 1 || isFetching}
+            >
+              Назад
+            </Button>
+            <span className="text-sm text-secondary">
+              Страница {page}
+              {activeSearch.data && ` из ${totalPages}`}
+            </span>
+            <Button
+              onClick={() => handlePageChange(page + 1)}
+              disabled={
+                !activeSearch.data ||
+                isError ||
+                isFetching ||
+                page >= totalPages
+              }
+            >
+              Вперёд
+            </Button>
+          </div>
         </div>
       )}
     </div>

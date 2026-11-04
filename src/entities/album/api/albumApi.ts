@@ -4,6 +4,7 @@ import type { MusicBrainzReleaseGroupSearchResponse } from '../model/types'
 export const searchAlbums = async (
   query: string,
   signal?: AbortSignal,
+  offset = 0,
 ): Promise<MusicBrainzReleaseGroupSearchResponse> => {
   const response =
     await musicbrainzApi.get<MusicBrainzReleaseGroupSearchResponse>(
@@ -12,6 +13,7 @@ export const searchAlbums = async (
         params: {
           query,
           limit: 10,
+          offset,
         },
         signal,
       },

@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { searchAlbums } from '@/entities/album'
 
-export function useAlbumSearch(query: string, enabled = true) {
+export function useAlbumSearch(query: string, enabled = true, offset = 0) {
   const term = query.trim()
   return useQuery({
-    queryKey: ['albums', term],
-    queryFn: ({ signal }) => searchAlbums(term, signal),
+    queryKey: ['albums', term, offset],
+    queryFn: ({ signal }) => searchAlbums(term, signal, offset),
     enabled: enabled && term.length >= 2,
     refetchOnWindowFocus: false,
   })
