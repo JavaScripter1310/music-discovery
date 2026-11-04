@@ -204,7 +204,7 @@ export function SearchPage() {
           {searchType === 'artist' && (
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
               {artistSearch.data?.artists.map((artist) => (
-                <ArtistCard key={artist.id} name={artist.name} />
+                <ArtistCard key={artist.id} id={artist.id} name={artist.name} />
               ))}
             </div>
           )}

@@ -1,5 +1,8 @@
 import { musicbrainzApi } from '@/shared/api/musicbrainz'
-import type { MusicBrainzArtistSearchResponse } from '../model/types'
+import type {
+  MusicBrainzArtistSearchResponse,
+  MusicBrainzArtistDetails,
+} from '../model/types'
 
 export async function searchArtists(
   query: string,
@@ -18,5 +21,16 @@ export async function searchArtists(
     },
   )
 
+  return response.data
+}
+
+export async function getArtistById(
+  id: string,
+  signal?: AbortSignal,
+): Promise<MusicBrainzArtistDetails> {
+  const response = await musicbrainzApi.get<MusicBrainzArtistDetails>(
+    `artist/${encodeURIComponent(id)}`,
+    { signal },
+  )
   return response.data
 }
