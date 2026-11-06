@@ -114,6 +114,7 @@ export function ArtistPage() {
             {discographyQuery.data['release-groups'].map((album) => (
               <AlbumCard
                 key={album.id}
+                id={album.id}
                 title={album.title}
                 artistName={formatArtistCredit(album['artist-credit'])}
               />
