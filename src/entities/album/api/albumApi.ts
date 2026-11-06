@@ -3,6 +3,7 @@ import type {
   AlbumTypeFilter,
   MusicBrainzReleaseGroupSearchResponse,
 } from '../model/types'
+import type { MusicBrainzReleaseGroupBrowseResponse } from '../model/types'
 
 export const searchAlbums = async (
   query: string,
@@ -18,6 +19,27 @@ export const searchAlbums = async (
       {
         params: {
           query: searchQuery,
+          limit: 10,
+          offset,
+        },
+        signal,
+      },
+    )
+  return response.data
+}
+
+export const getReleaseGroupsByArtist = async (
+  artistId: string,
+  signal?: AbortSignal,
+  offset = 0,
+): Promise<MusicBrainzReleaseGroupBrowseResponse> => {
+  const response =
+    await musicbrainzApi.get<MusicBrainzReleaseGroupBrowseResponse>(
+      `release-group/`,
+      {
+        params: {
+          artist: artistId,
+          inc: 'artist-credits',
           limit: 10,
           offset,
         },

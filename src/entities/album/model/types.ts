@@ -15,3 +15,9 @@ export type MusicBrainzReleaseGroupSearchResponse = {
 }
 
 export type AlbumTypeFilter = 'all' | 'album' | 'ep' | 'single'
+
+export type MusicBrainzReleaseGroupBrowseResponse = {
+  'release-groups': MusicBrainzReleaseGroup[]
+  'release-group-count': number
+  'release-group-offset': number
+}
