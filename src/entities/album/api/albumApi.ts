@@ -4,7 +4,11 @@ import type {
   MusicBrainzReleaseGroupSearchResponse,
 } from '../model/types'
 import type { MusicBrainzReleaseGroupBrowseResponse } from '../model/types'
-import type { MusicBrainzReleaseGroup } from '../model/types'
+import type {
+  MusicBrainzReleaseGroup,
+  MusicBrainzReleaseBrowseResponse,
+  MusicBrainzReleaseDetails,
+} from '../model/types'
 
 export const searchAlbums = async (
   query: string,
@@ -58,6 +62,39 @@ export const getReleaseGroupById = async (
     `release-group/${encodeURIComponent(id)}`,
     {
       params: { inc: 'artist-credits' },
+      signal,
+    },
+  )
+  return response.data
+}
+
+export const getReleasesByReleaseGroup = async (
+  releaseGroupId: string,
+  signal?: AbortSignal,
+  offset = 0,
+): Promise<MusicBrainzReleaseBrowseResponse> => {
+  const response = await musicbrainzApi.get<MusicBrainzReleaseBrowseResponse>(
+    `release/`,
+    {
+      params: {
+        'release-group': releaseGroupId,
+        limit: 10,
+        offset,
+      },
+      signal,
+    },
+  )
+  return response.data
+}
+
+export const getReleaseById = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<MusicBrainzReleaseDetails> => {
+  const response = await musicbrainzApi.get<MusicBrainzReleaseDetails>(
+    `release/${encodeURIComponent(id)}`,
+    {
+      params: { inc: 'recordings' },
       signal,
     },
   )
