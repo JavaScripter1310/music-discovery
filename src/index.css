@@ -44,3 +44,27 @@
     outline-offset: 4px;
   }
 }
+
+@keyframes scrolling-text {
+  0%,
+  15%,
+  100% {
+    transform: translateX(0);
+  }
+
+  45%,
+  65% {
+    transform: translateX(var(--scroll-distance));
+  }
+}
+
+.scrolling-text[data-overflow='true'] .scrolling-text__content {
+  animation: scrolling-text var(--scroll-duration) linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrolling-text[data-overflow='true'] .scrolling-text__content {
+    animation: none;
+    transform: none;
+  }
+}

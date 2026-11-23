@@ -1,2 +1,8 @@
 export { searchRecordings } from './api/recordingApi'
 export { RecordingCard } from './ui/RecordingCard'
+export { searchAudiusTracks } from './api/audiusApi'
+export { getAudiusStreamUrl } from './api/audiusApi'
+export { usePlayerStore } from './model/playerStore'
+export { getTrendingAudiusTracks } from './api/audiusApi'
+export { useFavoritesStore } from './model/favoritesStore'
+export { getAudiusTracksByIds } from './api/audiusApi'

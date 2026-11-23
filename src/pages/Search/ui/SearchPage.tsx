@@ -1,17 +1,12 @@
-import { Input } from '@/shared/ui/Input'
 import { ArtistCard } from '@/entities/artist'
 import { useDebounce } from '@/shared/hooks/useDebounce'
 import { Loader } from '@/shared/ui/Loader'
 import { Button } from '@/shared/ui/Button'
-import {
-  useMusicSearch,
-  useAlbumSearch,
-  useRecordingSearch,
-} from '@/features/search-music'
+import { useMusicSearch, useAlbumSearch } from '@/features/search-music'
 import { AlbumCard, formatArtistCredit } from '@/entities/album'
-import { RecordingCard } from '@/entities/recording'
 import { useSearchParams } from 'react-router'
 import type { AlbumTypeFilter } from '@/entities/album'
+import { AudiusTrackResults } from '@/features/search-music'
 
 type SearchType = 'artist' | 'album' | 'track'
 
@@ -43,16 +38,8 @@ export function SearchPage() {
     offset,
     albumType,
   )
-  const recordingSearch = useRecordingSearch(
-    debouncedQuery,
-    searchType === 'track',
-    offset,
-  )
-  const activeSearch = {
-    artist: artistSearch,
-    album: albumSearch,
-    track: recordingSearch,
-  }[searchType]
+
+  const activeSearch = searchType === 'album' ? albumSearch : artistSearch
 
   const { isFetching, isError, refetch } = activeSearch
   const canShowResults = query.trim().length >= 2
@@ -60,16 +47,7 @@ export function SearchPage() {
     1,
     Math.ceil((activeSearch.data?.count ?? 0) / 10),
   )
-  const handleQueryChange = (value: string) => {
-    const nextParams = new URLSearchParams(searchParams)
-    if (value.trim().length > 0) {
-      nextParams.set('q', value)
-    } else {
-      nextParams.delete('q')
-    }
-    nextParams.delete('page')
-    setSearchParams(nextParams, { replace: true })
-  }
+
   const handleTypeChange = (type: SearchType) => {
     const nextParams = new URLSearchParams(searchParams)
     nextParams.set('type', type)
@@ -110,26 +88,12 @@ export function SearchPage() {
   return (
     <div>
       <h1 className="text-[32px] font-bold">Что будем искать?</h1>
-      <div className="mt-8 max-w-xl">
-        <label
-          htmlFor="music-search"
-          className="mb-2 block text-sm text-secondary"
-        >
-          Поиск музыки
-        </label>
-        <Input
-          id="music-search"
-          type="search"
-          placeholder="Исполнитель, альбом или композиция..."
-          value={query}
-          onChange={(event) => handleQueryChange(event.target.value)}
-        />
-        {query.trim().length < 2 && (
-          <p className="mt-2 text-sm text-secondary">
-            Введите минимум 2 символа для поиска.
-          </p>
-        )}
-      </div>
+
+      {query.trim().length < 2 && (
+        <p className="mt-2 text-sm text-secondary">
+          Введите минимум 2 символа для поиска.
+        </p>
+      )}
       <div className="mt-6 flex flex-wrap gap-3">
         <button
           type="button"
@@ -177,7 +141,13 @@ export function SearchPage() {
           </select>
         </div>
       )}
-      {canShowResults && (
+      {canShowResults && searchType === 'track' && (
+        <div className="mt-10">
+          <AudiusTrackResults query={debouncedQuery} />
+        </div>
+      )}
+
+      {canShowResults && searchType !== 'track' && (
         <div className="mt-10">
           {isFetching && <Loader />}
           {isError && (
@@ -227,24 +197,6 @@ export function SearchPage() {
               ))}
             </div>
           )}
-          {searchType === 'track' && (
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-              {recordingSearch.data?.recordings?.map((recording) => (
-                <RecordingCard
-                  key={recording.id}
-                  title={recording.title}
-                  artistName={formatArtistCredit(recording['artist-credit'])}
-                />
-              ))}
-            </div>
-          )}
-          {searchType === 'track' &&
-            recordingSearch.data?.recordings.length === 0 &&
-            !isFetching && (
-              <p role="status" className="mt-4 text-sm text-secondary">
-                Ничего не нашли. Попробуй изменить запрос.
-              </p>
-            )}
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Button
               onClick={() => handlePageChange(page - 1)}

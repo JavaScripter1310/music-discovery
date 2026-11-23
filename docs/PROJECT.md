@@ -1,7 +1,9 @@
 # MelodyHub — Product specification
 
 ## Goal
-A polished, responsive, dark-first music **discovery and catalog** application in Russian, suitable as a junior frontend portfolio project. It is not a streaming service and does not claim audio playback.
+Music Discovery — музыкальное приложение на русском языке для личного использования и портфолио.
+Цель — поиск музыки и воспроизведение доступных полных треков с очередью, плейлистами и избранным.
+Audius проверяем как основной источник аудио; приложение ограничено его каталогом и доступностью треков.
 
 ## Stack
 React, TypeScript, Vite, Tailwind CSS v4, React Router, Axios, TanStack Query, Lucide React. Add Zustand for favorites/settings and React Hook Form + Zod only when a form benefits from them. `clsx` optional. ESLint, Prettier, Vitest, Testing Library for development.
@@ -29,8 +31,14 @@ Favorites (localStorage), search history, theme switching, pagination, filters, 
   - artists `/ws/2/artist/?query=Coldplay&fmt=json&limit=10`
   - albums `/ws/2/release-group/?query=Parachutes&fmt=json&limit=10`
   - recordings `/ws/2/recording/?query=Yellow&fmt=json&limit=10`
-- Cover Art Archive: https://musicbrainz.org/doc/Cover_Art_Archive/API
-  - release group artwork `/release-group/{MBID}/front-500` (may be absent).
+- TheAudioDB — источник обложек:
+  https://www.theaudiodb.com/free_music_api
+  - Поиск по исполнителю и названию альбома.
+  - Публичный бесплатный ключ v1: 123.
+  - Перед использованием изображения проверять соответствие результата
+    исполнителю и альбому.
+  - При отсутствии обложки или ошибке показывать заглушку.
+  
 
 Respect MusicBrainz rate limits (typically ~1 request/second/IP), identify the application with a proper User-Agent where supported, use caching and debounced searches. Browsers cannot reliably set User-Agent; consider a compliant backend proxy before public production use. Confirm CORS and API behavior in practice. Don't assume artist images or audio files are supplied by MusicBrainz. For artist hero visuals use licensed assets or a typographic/gradient fallback.
 
