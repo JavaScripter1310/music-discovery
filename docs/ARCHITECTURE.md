@@ -1,63 +1,79 @@
-# MelodyHub — Architecture
+# Music Discovery — архитектура
 
-## FSD layers
-`app` → `pages` → `widgets` → `features` → `entities` → `shared`. Higher layers can depend on lower layers, not vice versa. Avoid cross-slice imports within the same layer; use public entrypoints as the app grows. No premature abstraction.
+## Слои FSD
 
-## Target structure (create incrementally)
-```text
-src/
-  app/
-    providers/QueryProvider.tsx
-    providers/RouterProvider.tsx
-    styles/index.css
-    App.tsx
-  pages/
-    home/ui/HomePage.tsx
-    search/ui/SearchPage.tsx
-    artist/ui/ArtistPage.tsx
-    album/ui/AlbumPage.tsx
-    favorites/ui/FavoritesPage.tsx
-    not-found/ui/NotFoundPage.tsx
-  widgets/
-    header/ui/Header.tsx
-    sidebar/ui/Sidebar.tsx
-    search-results/ui/SearchResults.tsx
-    album-grid/ui/AlbumGrid.tsx
-  features/
-    search-music/model/useMusicSearch.ts
-    search-music/ui/SearchInput.tsx
-    toggle-favorite/model/favoritesStore.ts
-    toggle-favorite/ui/FavoriteButton.tsx
-    search-history/model/historyStore.ts
-    theme-switcher/model/themeStore.ts
-    theme-switcher/ui/ThemeSwitcher.tsx
-  entities/
-    artist/api/artistApi.ts
-    artist/model/types.ts
-    artist/ui/ArtistCard.tsx
-    album/api/albumApi.ts
-    album/model/types.ts
-    album/ui/AlbumCard.tsx
-    recording/api/recordingApi.ts
-    recording/model/types.ts
-    recording/ui/RecordingCard.tsx
-  shared/
-    api/musicbrainz.ts
-    api/coverArt.ts
-    ui/Button.tsx
-    ui/Input.tsx
-    ui/Loader.tsx
-    ui/ErrorMessage.tsx
-    ui/EmptyState.tsx
-    hooks/useDebounce.ts
-    lib/formatDuration.ts
-    config/routes.ts
-```
+`app → pages → widgets → features → entities → shared`.
+Верхний слой может использовать нижние; обратные зависимости запрещены.
+Не импортировать соседний срез того же слоя. Использовать публичные `index.ts`.
+Создавать файлы по мере необходимости.
 
-## Data flow
-SearchInput → debounced query and URL state → TanStack Query hook → entity API function → shared Axios client → MusicBrainz JSON → typed UI cards.
+## Текущая структура
 
-Use TanStack Query for remote state and Zustand for local user state (favorites, theme). Avoid duplicating remote data in Zustand. Encode search term and selected category in the URL. Model loading/error/empty states explicitly. Cover Art Archive requests can fail or return 404; display a placeholder. Prefer robust IDs and normalized API models.
+- `app` — маршруты, MainLayout и QueryProvider.
+- `pages` — Home, Search, Artist, Album, Favorites, Playlists, Playlist и NotFound.
+- `widgets` — Header, Sidebar, Player, NowPlaying и TrackGrid.
+- `features/search-music` — хуки поиска и результаты поиска треков.
+- `entities/artist` — тип профиля Audius, запросы и ArtistCard.
+- `entities/album` — тип альбома Audius, поиск, запросы и AlbumCard.
+- `entities/recording` — типы треков, запросы аудио, карточки, скелетоны,
+  состояние плеера и избранного.
+- `entities/playlist` — локальные плейлисты, хранилище и выбор плейлиста.
+- `shared/api/audius.ts` — единый Axios-клиент.
+- `shared/api/audiusTypes.ts` — общие типы ответа и изображения API.
+- `shared/ui` — Button, Input, Loader, ScrollingText и CoverImage.
+- `shared/hooks` и `shared/lib` — задержка ввода и форматирование длительности.
+- `src/index.css` — тема, базовые стили и оформление ползунков.
 
-## Quality gates
-No TypeScript errors, no lint errors, responsive layouts, accessible controls, meaningful empty/error states, no unsupported playback, and no secrets in client bundles.
+## Поток данных
+
+Header → поисковый запрос в URL → задержка ввода → хук TanStack Query →
+запрос сущности → общий Axios-клиент Audius → типизированные карточки.
+
+Ключи кеша каталога имеют префикс `audius` и включают ID, запрос и параметры пагинации.
+Сигнал отмены передаётся в Axios.
+Удалённые данные получает TanStack Query; не создавать их вторую независимую копию в Zustand.
+Исключения — локально сохранённые снимки избранных треков и текущая очередь плеера.
+
+## Исполнители и альбомы
+
+Исполнитель — профиль Audius, альбом — коллекция Audius с `is_album: true`.
+Альбомы ищутся через `search/full`, сведения и трек-лист — через `playlists/:id`.
+Отдельные издания MusicBrainz и сопоставление обложек через Last.fm больше не нужны.
+Старые клиенты, типы и запросы этих источников удалены.
+
+Запросы треков профиля и альбома находятся в `entities/recording`.
+Сущности альбома и исполнителя не импортируют друг друга или типы соседней сущности.
+Страницы объединяют их через публичные интерфейсы.
+
+## Плеер и локальные коллекции
+
+Единственный `audio` находится в Player, который подключён в MainLayout вне Outlet.
+Маршрутизация не пересоздаёт плеер.
+Карточки посылают команды через playerStore; фактическое состояние воспроизведения
+синхронизируется с событиями аудио.
+Полный диалог открывается нажатием на обложку нижнего плеера на любом экране
+и использует тот же аудиоэлемент и обработчики.
+На компьютере управление и очередь расположены рядом, на телефоне — друг под другом.
+Правая информационная панель MainLayout закрыта по умолчанию.
+
+TrackGrid объединяет карточки треков, действия плеера и выбор локального плейлиста.
+Область запуска карточки — нативная кнопка поверх обложки и текста;
+действия с плейлистами расположены отдельно от неё, без вложенных интерактивных элементов.
+FavoriteTrackButton работает с избранным внутри плеера и его мобильного диалога.
+RecordingCard получает дополнительное действие через ReactNode,
+поэтому не импортирует сущность плейлиста.
+
+Избранное хранит снимки треков, плейлисты — ID треков.
+Ключи localStorage и формат существующих коллекций сохранены.
+При загрузке ID восстанавливается порядок плейлиста.
+Отсутствующие в ответе записи не удаляются автоматически.
+
+## Проверки
+
+Тесты расположены рядом с проверяемыми модулями.
+Тесты хранилищ с persist подставляют `window.localStorage` до импорта store.
+Тесты API подменяют Axios-клиент и не обращаются к настоящей сети.
+
+Обязательные проверки: ESLint, TypeScript, Vitest, Prettier и production-сборка.
+В браузере отдельно проверяются изображения, звук, клавиатура, адаптивность,
+ошибки и повторные попытки. Секреты не помещать в клиентскую сборку.
