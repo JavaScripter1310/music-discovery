@@ -1,102 +1,40 @@
-import { musicbrainzApi } from '@/shared/api/musicbrainz'
-import type {
-  AlbumTypeFilter,
-  MusicBrainzReleaseGroupSearchResponse,
-} from '../model/types'
-import type { MusicBrainzReleaseGroupBrowseResponse } from '../model/types'
-import type {
-  MusicBrainzReleaseGroup,
-  MusicBrainzReleaseBrowseResponse,
-  MusicBrainzReleaseDetails,
-} from '../model/types'
+import { audiusApi } from '@/shared/api/audius'
+import type { AudiusResponse } from '@/shared/api/audiusTypes'
+import type { Album } from '../model/types'
 
-export const searchAlbums = async (
+export async function searchAlbums(
   query: string,
   signal?: AbortSignal,
   offset = 0,
-  albumType: AlbumTypeFilter = 'all',
-): Promise<MusicBrainzReleaseGroupSearchResponse> => {
-  const searchQuery =
-    albumType === 'all' ? query : `(${query}) AND primarytype:${albumType}`
-  const response =
-    await musicbrainzApi.get<MusicBrainzReleaseGroupSearchResponse>(
-      'release-group/',
-      {
-        params: {
-          query: searchQuery,
-          limit: 10,
-          offset,
-        },
-        signal,
-      },
-    )
-  return response.data
+) {
+  const response = await audiusApi.get<AudiusResponse<{ albums: Album[] }>>(
+    'search/full',
+    {
+      params: { query: query.trim(), limit: 10, offset },
+      signal,
+    },
+  )
+  return response.data.data.albums.filter((album) => album.is_album)
 }
 
-export const getReleaseGroupsByArtist = async (
-  artistId: string,
-  signal?: AbortSignal,
-  offset = 0,
-): Promise<MusicBrainzReleaseGroupBrowseResponse> => {
-  const response =
-    await musicbrainzApi.get<MusicBrainzReleaseGroupBrowseResponse>(
-      `release-group/`,
-      {
-        params: {
-          artist: artistId,
-          inc: 'artist-credits',
-          limit: 10,
-          offset,
-        },
-        signal,
-      },
-    )
-  return response.data
-}
-
-export const getReleaseGroupById = async (
+export async function getAlbumsByArtist(
   id: string,
   signal?: AbortSignal,
-): Promise<MusicBrainzReleaseGroup> => {
-  const response = await musicbrainzApi.get<MusicBrainzReleaseGroup>(
-    `release-group/${encodeURIComponent(id)}`,
-    {
-      params: { inc: 'artist-credits' },
-      signal,
-    },
-  )
-  return response.data
-}
-
-export const getReleasesByReleaseGroup = async (
-  releaseGroupId: string,
-  signal?: AbortSignal,
   offset = 0,
-): Promise<MusicBrainzReleaseBrowseResponse> => {
-  const response = await musicbrainzApi.get<MusicBrainzReleaseBrowseResponse>(
-    `release/`,
-    {
-      params: {
-        'release-group': releaseGroupId,
-        limit: 10,
-        offset,
-      },
-      signal,
-    },
+) {
+  const response = await audiusApi.get<AudiusResponse<Album[]>>(
+    `users/${encodeURIComponent(id)}/albums`,
+    { params: { limit: 10, offset }, signal },
   )
-  return response.data
+  return response.data.data.filter((album) => album.is_album)
 }
 
-export const getReleaseById = async (
-  id: string,
-  signal?: AbortSignal,
-): Promise<MusicBrainzReleaseDetails> => {
-  const response = await musicbrainzApi.get<MusicBrainzReleaseDetails>(
-    `release/${encodeURIComponent(id)}`,
-    {
-      params: { inc: 'recordings' },
-      signal,
-    },
+export async function getAlbumById(id: string, signal?: AbortSignal) {
+  const response = await audiusApi.get<AudiusResponse<Album[]>>(
+    `playlists/${encodeURIComponent(id)}`,
+    { signal },
   )
-  return response.data
+  const album = response.data.data[0]
+  if (!album || !album.is_album) throw new Error('Альбом не найден')
+  return album
 }

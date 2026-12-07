@@ -14,7 +14,7 @@ export function NowPlaying() {
   return (
     <aside
       aria-labelledby="now-playing-heading"
-      className="hidden w-[300px] shrink-0 overflow-y-auto border-l border-border bg-sidebar p-4 xl:block"
+      className="hidden w-[300px] shrink-0 overflow-y-auto bg-sidebar p-4 xl:block"
     >
       <h2 id="now-playing-heading" className="text-lg font-bold text-primary">
         Сейчас играет

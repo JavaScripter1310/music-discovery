@@ -5,7 +5,7 @@ import {
   getAudiusTracksByIds,
   RecordingCard,
   usePlayerStore,
-  useFavoritesStore,
+  RecordingCardSkeleton,
 } from '@/entities/recording'
 import { Button } from '@/shared/ui/Button'
 
@@ -30,8 +30,6 @@ export const PlaylistPage = () => {
     refetchOnWindowFocus: false,
   })
 
-  const favoriteTracks = useFavoritesStore((state) => state.tracks)
-  const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite)
   const currentTrackId = usePlayerStore((state) => state.currentTrack?.id)
   const isPlaying = usePlayerStore((state) => state.isPlaying)
   const playTrack = usePlayerStore((state) => state.playTrack)
@@ -65,7 +63,22 @@ export const PlaylistPage = () => {
         </div>
       )}
 
-      {tracksQuery.isLoading && <p>Загружаем треки…</p>}
+      {tracksQuery.isLoading && !tracksQuery.data && (
+        <div role="status" className="mt-6">
+          <span className="sr-only">Загружаем треки…</span>
+          <div
+            aria-hidden="true"
+            className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+          >
+            {Array.from(
+              { length: Math.min(playlist.trackIds.length, 6) },
+              (_, index) => (
+                <RecordingCardSkeleton key={index} />
+              ),
+            )}
+          </div>
+        </div>
+      )}
 
       {tracksQuery.isError && (
         <div role="alert" className="mt-6 space-y-3">
@@ -119,8 +132,6 @@ export const PlaylistPage = () => {
                   Удалить из плейлиста
                 </Button>
               }
-              isFavorite={favoriteTracks.some((item) => item.id === track.id)}
-              onToggleFavorite={() => toggleFavorite(track)}
             />
           ))}
         </div>

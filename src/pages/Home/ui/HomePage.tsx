@@ -1,12 +1,11 @@
-import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
+import { Disc3, TrendingUp } from 'lucide-react'
 import {
   getTrendingAudiusTracks,
   RecordingCard,
+  RecordingCardSkeleton,
   usePlayerStore,
-  useFavoritesStore,
 } from '@/entities/recording'
-import { Loader } from '@/shared/ui/Loader'
 import { Button } from '@/shared/ui/Button'
 import { PlaylistPicker } from '@/entities/playlist'
 
@@ -16,8 +15,6 @@ export function HomePage() {
   const currentTrackId = usePlayerStore((state) => state.currentTrack?.id)
   const isPlaying = usePlayerStore((state) => state.isPlaying)
   const pauseTrack = usePlayerStore((state) => state.pauseTrack)
-  const favorites = useFavoritesStore((state) => state.tracks)
-  const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite)
 
   const trendingQuery = useQuery({
     queryKey: ['audius', 'trending-tracks'],
@@ -26,47 +23,91 @@ export function HomePage() {
     refetchOnWindowFocus: false,
   })
 
+  const featuredTrack = trendingQuery.data?.[0]
+
+  const coverUrl =
+    featuredTrack?.artwork?.['480x480'] ||
+    featuredTrack?.artwork?.['1000x1000'] ||
+    featuredTrack?.artwork?.['150x150']
+
   return (
     <div>
-      <section className="rounded-2xl bg-linear-to-br from-surface via-card to-sidebar p-6 md:p-10">
-        <p className="text-xs font-semibold tracking-widest text-accent uppercase">
-          MUSIC DISCOVERY
+      {/* Ambient Hero */}
+
+      <section className="relative isolate overflow-hidden rounded-[28px] border border-border bg-surface/70 p-6 backdrop-blur-2xl md:p-10">
+        {coverUrl && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 scale-150 bg-cover bg-center opacity-25 blur-[80px] saturate-150"
+            style={{ backgroundImage: `url("${coverUrl}")` }}
+          />
+        )}
+
+        <Disc3
+          aria-hidden="true"
+          strokeWidth={0.5}
+          className="pointer-events-none absolute -right-10 -top-10 -z-10 size-80 rotate-12 text-accent/10 md:right-8"
+        />
+
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent">
+          Открывай новое
         </p>
-        <h1 className="mt-2 text-2xl font-bold text-primary md:text-4xl">
-          У каждой музыки своя история.
+
+        <h1 className="mt-4 text-3xl font-black tracking-tight text-primary md:text-5xl">
+          У каждой музыки
+          <br />
+          своя история.
         </h1>
-        <p className="mt-3 max-w-xl text-sm text-secondary md:text-base">
-          Открывай новую музыку и собирай свою очередь.
+
+        <p className="mt-4 text-sm text-secondary md:text-base">
+          Найди звучание своего настроения.
         </p>
-        <Link
-          to="/search?type=track"
-          className="mt-6 inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-app transition-colors duration-200 hover:bg-accent-soft motion-reduce:transition-none"
-        >
-          Найти музыку
-        </Link>
       </section>
 
-      <section className="mt-10" aria-labelledby="trending-heading">
-        <h2
-          id="trending-heading"
-          className="mb-4 text-xl font-bold text-primary"
-        >
-          Популярное в Audius
-        </h2>
+      {/* Популярные треки */}
+
+      <section className="mt-8" aria-labelledby="trending-heading">
+        <div className="mb-5 flex items-center justify-between">
+          <h2
+            id="trending-heading"
+            className="text-2xl font-bold tracking-tight text-primary"
+          >
+            Популярное сейчас
+          </h2>
+
+          <TrendingUp size={22} className="text-accent" />
+        </div>
 
         {trendingQuery.isLoading && !trendingQuery.data ? (
-          <Loader />
-        ) : trendingQuery.isError ? (
-          <div className="space-y-3">
+          <div role="status">
+            <span className="sr-only">Загружаем треки…</span>
+
+            <div
+              aria-hidden="true"
+              className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+            >
+              {Array.from({ length: 6 }, (_, index) => (
+                <RecordingCardSkeleton key={index} />
+              ))}
+            </div>
+          </div>
+        ) : trendingQuery.isError && !trendingQuery.data ? (
+          <div
+            role="alert"
+            className="space-y-3 rounded-2xl border border-border bg-surface/50 p-6"
+          >
             <p className="text-sm text-secondary">
               Не удалось загрузить популярные треки
             </p>
+
             <Button onClick={() => void trendingQuery.refetch()}>
               Повторить
             </Button>
           </div>
         ) : !trendingQuery.data || trendingQuery.data.length === 0 ? (
-          <p className="text-sm text-secondary">Подборка пока пуста</p>
+          <div className="rounded-2xl border border-dashed border-border bg-surface/50 p-8 text-center">
+            <p className="text-sm text-secondary">Подборка пока пуста</p>
+          </div>
         ) : (
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {trendingQuery.data.map((track) => (
@@ -91,8 +132,6 @@ export function HomePage() {
                   setQueue(trendingQuery.data)
                   playTrack(track)
                 }}
-                isFavorite={favorites.some((item) => item.id === track.id)}
-                onToggleFavorite={() => toggleFavorite(track)}
                 playlistAction={
                   <PlaylistPicker trackId={track.id} trackTitle={track.title} />
                 }

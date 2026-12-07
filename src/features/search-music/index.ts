@@ -1,5 +1,4 @@
 export { useMusicSearch } from './model/useMusicSearch'
 export { useAlbumSearch } from './model/useAlbumSearch'
-export { useRecordingSearch } from './model/useRecordingSearch'
 export { useAudiusTrackSearch } from './model/useAudiusTrackSearch'
 export { AudiusTrackResults } from './ui/AudiusTrackResults'

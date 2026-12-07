@@ -1,22 +1,14 @@
-export type MusicBrainzArtist = {
+import type { AudiusImage } from '@/shared/api/audiusTypes'
+
+export type Artist = {
   id: string
   name: string
-  type?: string
-  country?: string
-}
-
-export type MusicBrainzArtistSearchResponse = {
-  artists: MusicBrainzArtist[]
-  count: number
-  offset: number
-}
-
-export type MusicBrainzLifeSpan = {
-  begin?: string | null
-  end?: string | null
-  ended?: boolean | null
-}
-
-export type MusicBrainzArtistDetails = MusicBrainzArtist & {
-  'life-span'?: MusicBrainzLifeSpan
+  handle: string
+  bio?: string | null
+  location?: string | null
+  profile_picture?: AudiusImage | null
+  follower_count?: number
+  track_count?: number
+  album_count?: number
+  is_verified?: boolean
 }

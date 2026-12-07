@@ -1,29 +1,24 @@
 import { Link } from 'react-router'
+import { CoverImage } from '@/shared/ui/CoverImage'
 
 type ArtistCardProps = {
-  id?: string
+  id: string
   name: string
+  handle: string
+  coverUrl?: string
 }
 
-export function ArtistCard({ id, name }: ArtistCardProps) {
+export function ArtistCard({ id, name, handle, coverUrl }: ArtistCardProps) {
   return (
-    <article className="rounded-2xl bg-card p-4">
-      <div
-        aria-hidden="true"
-        className="mb-4 aspect-square rounded-xl bg-[linear-gradient(115deg,#542C65,#AE477E,#EF83D3)]"
-      />
-      <h2 className="text-base font-bold text-primary">
-        {id ? (
-          <Link
-            to={`/artist/${encodeURIComponent(id)}`}
-            className="hover:text-accent transition-colors duration-200 motion-reduce:transition-none"
-          >
-            {name}
-          </Link>
-        ) : (
-          name
-        )}
-      </h2>
+    <article className="min-w-0 rounded-2xl p-3 transition-colors hover:bg-surface focus-within:bg-surface motion-reduce:transition-none">
+      <Link
+        to={`/artist/${encodeURIComponent(id)}`}
+        className="block rounded-xl"
+      >
+        <CoverImage src={coverUrl} alt="" className="mb-3 rounded-full" />
+        <h2 className="truncate text-base font-bold text-primary">{name}</h2>
+        <p className="mt-1 truncate text-sm text-secondary">@{handle}</p>
+      </Link>
     </article>
   )
 }

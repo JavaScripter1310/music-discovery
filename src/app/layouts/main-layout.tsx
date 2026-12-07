@@ -7,14 +7,14 @@ import { useState } from 'react'
 import { PanelRightClose, PanelRightOpen } from 'lucide-react'
 
 export function MainLayout() {
-  const [isPanelOpen, setIsPanelOpen] = useState(true)
+  const [isPanelOpen, setIsPanelOpen] = useState(false)
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-app text-primary">
+    <div className="flex h-dvh overflow-hidden text-primary">
       <Sidebar />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-center border-b border-border">
+        <div className="flex shrink-0 items-center">
           <div className="min-w-0 flex-1">
             <Header />
           </div>

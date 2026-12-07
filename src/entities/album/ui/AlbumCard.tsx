@@ -1,37 +1,24 @@
 import { Link } from 'react-router'
-import { AlbumCover } from './AlbumCover'
+import { CoverImage } from '@/shared/ui/CoverImage'
 
 type AlbumCardProps = {
+  id: string
   title: string
   artistName: string
-  id?: string
+  coverUrl?: string
 }
 
-export function AlbumCard({ title, artistName, id }: AlbumCardProps) {
+export function AlbumCard({ title, artistName, id, coverUrl }: AlbumCardProps) {
   return (
-    <article className="rounded-2xl bg-card p-4">
-      <div className="mb-4">
-        {id ? (
-          <AlbumCover key={id} id={id} title={title} artistName={artistName} />
-        ) : (
-          <div className="flex aspect-square items-center justify-center rounded-xl bg-surface p-4 text-center text-sm text-secondary">
-            Обложка пока недоступна
-          </div>
-        )}
-      </div>
-      <h2 className="text-base font-bold text-primary">
-        {id ? (
-          <Link
-            to={`/album/${encodeURIComponent(id)}`}
-            className="hover:text-accent transition-colors duration-200 motion-reduce:transition-none"
-          >
-            {title}
-          </Link>
-        ) : (
-          title
-        )}
-      </h2>
-      <p className="mt-1 text-sm text-secondary">{artistName}</p>
+    <article className="min-w-0 rounded-2xl p-3 transition-colors hover:bg-surface focus-within:bg-surface motion-reduce:transition-none">
+      <Link
+        to={`/album/${encodeURIComponent(id)}`}
+        className="block rounded-xl"
+      >
+        <CoverImage src={coverUrl} alt="" className="mb-3" />
+        <h2 className="truncate text-base font-bold text-primary">{title}</h2>
+        <p className="mt-1 truncate text-sm text-secondary">{artistName}</p>
+      </Link>
     </article>
   )
 }

@@ -8,7 +8,6 @@ import { PlaylistPicker } from '@/entities/playlist'
 
 export function FavoritesPage() {
   const tracks = useFavoritesStore((state) => state.tracks)
-  const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite)
 
   const currentTrackId = usePlayerStore((state) => state.currentTrack?.id)
   const isPlaying = usePlayerStore((state) => state.isPlaying)
@@ -63,8 +62,6 @@ export function FavoritesPage() {
                   setQueue(tracks)
                   playTrack(track)
                 }}
-                isFavorite={true}
-                onToggleFavorite={() => toggleFavorite(track)}
                 playlistAction={
                   <PlaylistPicker trackId={track.id} trackTitle={track.title} />
                 }

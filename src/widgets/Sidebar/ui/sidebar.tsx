@@ -19,8 +19,8 @@ export function Sidebar({ variant = 'desktop' }: SidebarProps) {
     <aside
       className={
         isMobile
-          ? 'shrink-0 border-t border-border bg-sidebar px-2 pb-[env(safe-area-inset-bottom)] md:hidden'
-          : 'hidden w-16 shrink-0 border-r border-border bg-sidebar p-2 md:block xl:w-20 xl:p-4'
+          ? 'shrink-0 bg-sidebar px-2 pb-[env(safe-area-inset-bottom)] md:hidden'
+          : 'hidden w-16 shrink-0 bg-sidebar p-2 md:block xl:w-20 xl:p-4'
       }
     >
       <nav

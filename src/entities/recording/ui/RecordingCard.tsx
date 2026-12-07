@@ -1,6 +1,6 @@
 import { ScrollingText } from '@/shared/ui/ScrollingText'
 import { useState } from 'react'
-import { Play, Music2, Pause, Heart } from 'lucide-react'
+import { Music2 } from 'lucide-react'
 import { formatDuration } from '@/shared/lib/formatDuration'
 import type { ReactNode } from 'react'
 
@@ -12,8 +12,6 @@ export type RecordingCardProps = {
   disabled: boolean
   onPlay: () => void
   isPlaying: boolean
-  isFavorite: boolean
-  onToggleFavorite: () => void
   playlistAction?: ReactNode
 }
 
@@ -25,14 +23,23 @@ export function RecordingCard({
   disabled,
   onPlay,
   isPlaying,
-  isFavorite,
-  onToggleFavorite,
   playlistAction,
 }: RecordingCardProps) {
   const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null)
 
   return (
-    <article className="min-w-0 rounded-2xl bg-card p-3 transition-colors duration-200 hover:bg-hover motion-reduce:transition-none">
+    <article
+      data-playing={isPlaying}
+      className="recording-card relative min-w-0 rounded-2xl bg-transparent p-3 transition-colors duration-200 hover:bg-surface focus-within:bg-surface data-[playing=true]:bg-surface motion-reduce:transition-none"
+    >
+      <button
+        type="button"
+        onClick={onPlay}
+        disabled={disabled}
+        aria-label={`${disabled ? 'Трек недоступен' : isPlaying ? 'Приостановить' : 'Воспроизвести'}: ${title} — ${artistName}`}
+        aria-pressed={isPlaying}
+        className="absolute inset-0 z-10 cursor-pointer rounded-2xl disabled:cursor-not-allowed"
+      />
       <div className="relative mb-3 aspect-square overflow-hidden rounded-xl bg-surface">
         {coverUrl && failedCoverUrl !== coverUrl ? (
           <img
@@ -47,34 +54,6 @@ export function RecordingCard({
             <Music2 size={32} aria-hidden="true" />
           </div>
         )}
-
-        <button
-          type="button"
-          onClick={onToggleFavorite}
-          aria-pressed={isFavorite}
-          aria-label={`${isFavorite ? 'Удалить из избранного' : 'Добавить в избранное'}: ${title}`}
-          className="absolute bottom-3 left-3 inline-flex size-11 items-center justify-center rounded-full bg-surface/90 text-accent hover:bg-card"
-        >
-          <Heart
-            size={20}
-            fill={isFavorite ? 'currentColor' : 'none'}
-            aria-hidden="true"
-          />
-        </button>
-
-        <button
-          type="button"
-          onClick={onPlay}
-          disabled={disabled}
-          aria-label={`${isPlaying ? 'Приостановить' : 'Воспроизвести'}: ${title}`}
-          className="absolute bottom-3 right-3 inline-flex size-11 items-center justify-center rounded-full bg-accent text-app hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {isPlaying ? (
-            <Pause size={20} aria-hidden="true" />
-          ) : (
-            <Play size={20} aria-hidden="true" />
-          )}
-        </button>
       </div>
 
       <h2 className="text-base font-bold text-primary">
@@ -85,7 +64,9 @@ export function RecordingCard({
         {formatDuration(duration * 1000)}
       </p>
 
-      {playlistAction && <div className="mt-3">{playlistAction}</div>}
+      {playlistAction && (
+        <div className="relative z-20 mt-3">{playlistAction}</div>
+      )}
     </article>
   )
 }

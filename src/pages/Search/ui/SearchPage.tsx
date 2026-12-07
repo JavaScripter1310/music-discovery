@@ -1,14 +1,24 @@
-import { ArtistCard } from '@/entities/artist'
+import { useSearchParams } from 'react-router'
+import { ArtistCard, getSuggestedArtists } from '@/entities/artist'
+import { AlbumCard } from '@/entities/album'
 import { useDebounce } from '@/shared/hooks/useDebounce'
 import { Loader } from '@/shared/ui/Loader'
 import { Button } from '@/shared/ui/Button'
-import { useMusicSearch, useAlbumSearch } from '@/features/search-music'
-import { AlbumCard, formatArtistCredit } from '@/entities/album'
-import { useSearchParams } from 'react-router'
-import type { AlbumTypeFilter } from '@/entities/album'
-import { AudiusTrackResults } from '@/features/search-music'
+import {
+  useMusicSearch,
+  useAlbumSearch,
+  AudiusTrackResults,
+} from '@/features/search-music'
+import { useQuery } from '@tanstack/react-query'
+import { getTrendingAudiusTracks } from '@/entities/recording'
+import { TrackGrid } from '@/widgets/TrackGrid'
 
 type SearchType = 'artist' | 'album' | 'track'
+const tabs: { type: SearchType; label: string }[] = [
+  { type: 'artist', label: 'Исполнители' },
+  { type: 'album', label: 'Альбомы' },
+  { type: 'track', label: 'Треки' },
+]
 
 export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -16,205 +26,228 @@ export function SearchPage() {
   const typeParam = searchParams.get('type')
   const searchType: SearchType =
     typeParam === 'album' || typeParam === 'track' ? typeParam : 'artist'
-  const albumTypeParam = searchParams.get('albumType')
-  const albumType: AlbumTypeFilter =
-    albumTypeParam === 'album' ||
-    albumTypeParam === 'ep' ||
-    albumTypeParam === 'single'
-      ? albumTypeParam
-      : 'all'
   const pageParam = Number(searchParams.get('page') ?? '1')
   const page = Number.isSafeInteger(pageParam) && pageParam >= 1 ? pageParam : 1
-  const offset = (page - 1) * 10
   const debouncedQuery = useDebounce(query, 500)
+  const canShowResults = query.trim().length >= 2
+  const ready = canShowResults && query === debouncedQuery
   const artistSearch = useMusicSearch(
     debouncedQuery,
-    searchType === 'artist',
-    offset,
+    ready && searchType === 'artist',
+    (page - 1) * 10,
   )
   const albumSearch = useAlbumSearch(
     debouncedQuery,
-    searchType === 'album',
-    offset,
-    albumType,
+    ready && searchType === 'album',
+    (page - 1) * 10,
   )
-
   const activeSearch = searchType === 'album' ? albumSearch : artistSearch
 
-  const { isFetching, isError, refetch } = activeSearch
-  const canShowResults = query.trim().length >= 2
-  const totalPages = Math.max(
-    1,
-    Math.ceil((activeSearch.data?.count ?? 0) / 10),
-  )
+  const changeType = (type: SearchType) => {
+    const params = new URLSearchParams(searchParams)
+    params.set('type', type)
+    params.delete('page')
+    params.delete('albumType')
+    setSearchParams(params)
+  }
 
-  const handleTypeChange = (type: SearchType) => {
-    const nextParams = new URLSearchParams(searchParams)
-    nextParams.set('type', type)
-    nextParams.delete('page')
-    setSearchParams(nextParams)
+  const changePage = (next: number) => {
+    if (!Number.isSafeInteger(next) || next < 1) return
+    const params = new URLSearchParams(searchParams)
+    if (next === 1) params.delete('page')
+    else params.set('page', String(next))
+    setSearchParams(params)
   }
-  const handlePageChange = (nextPage: number) => {
-    if (!Number.isSafeInteger(nextPage) || nextPage < 1) {
-      return
-    }
-    const nextParams = new URLSearchParams(searchParams)
 
-    if (nextPage === 1) {
-      nextParams.delete('page')
-    } else {
-      nextParams.set('page', String(nextPage))
-    }
-    setSearchParams(nextParams)
-  }
-  const handleAlbumTypeChange = (value: string) => {
-    if (
-      value !== 'all' &&
-      value !== 'album' &&
-      value !== 'ep' &&
-      value !== 'single'
-    ) {
-      return
-    }
-    const nextParams = new URLSearchParams(searchParams)
-    if (value === 'all') {
-      nextParams.delete('albumType')
-    } else {
-      nextParams.set('albumType', value)
-    }
-    nextParams.delete('page')
-    setSearchParams(nextParams)
-  }
+  const isEmptyQuery = query.trim().length === 0
+
+  const suggestedTracks = useQuery({
+    queryKey: ['audius', 'trending-tracks'],
+    queryFn: ({ signal }) => getTrendingAudiusTracks(signal),
+    enabled: isEmptyQuery && searchType === 'track',
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
+  })
+
+  const suggestedArtists = useQuery({
+    queryKey: ['audius', 'suggested-artists'],
+    queryFn: ({ signal }) => getSuggestedArtists(signal),
+    enabled: isEmptyQuery && searchType === 'artist',
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
+  })
+
   return (
     <div>
       <h1 className="text-[32px] font-bold">Что будем искать?</h1>
-
-      {query.trim().length < 2 && (
+      {!canShowResults && (
         <p className="mt-2 text-sm text-secondary">
           Введите минимум 2 символа для поиска.
         </p>
       )}
       <div className="mt-6 flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={() => handleTypeChange('artist')}
-          aria-pressed={searchType === 'artist'}
-          className="min-h-11 rounded-full bg-surface px-4 text-secondary aria-pressed:bg-accent aria-pressed:text-app"
-        >
-          Исполнители
-        </button>
-        <button
-          type="button"
-          onClick={() => handleTypeChange('album')}
-          aria-pressed={searchType === 'album'}
-          className="min-h-11 rounded-full bg-surface px-4 text-secondary aria-pressed:bg-accent aria-pressed:text-app"
-        >
-          Альбомы
-        </button>
-        <button
-          type="button"
-          onClick={() => handleTypeChange('track')}
-          aria-pressed={searchType === 'track'}
-          className="min-h-11 rounded-full bg-surface px-4 text-secondary aria-pressed:bg-accent aria-pressed:text-app"
-        >
-          Треки
-        </button>
+        {tabs.map((tab) => (
+          <button
+            key={tab.type}
+            type="button"
+            onClick={() => changeType(tab.type)}
+            aria-pressed={searchType === tab.type}
+            className="min-h-11 rounded-full bg-surface px-4 text-secondary aria-pressed:bg-accent aria-pressed:text-app"
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
-      {searchType === 'album' && (
-        <div className="mt-6">
-          <label
-            htmlFor="album-type"
-            className="mb-2 block text-sm text-secondary"
-          >
-            Тип релиза
-          </label>
-          <select
-            id="album-type"
-            value={albumType}
-            onChange={(event) => handleAlbumTypeChange(event.target.value)}
-            className="h-12 rounded-xl border border-border bg-surface px-4 text-primary"
-          >
-            <option value="all">Все типы</option>
-            <option value="album">Альбомы</option>
-            <option value="ep">EP</option>
-            <option value="single">Синглы</option>
-          </select>
-        </div>
-      )}
-      {canShowResults && searchType === 'track' && (
-        <div className="mt-10">
-          <AudiusTrackResults query={debouncedQuery} />
-        </div>
-      )}
 
-      {canShowResults && searchType !== 'track' && (
-        <div className="mt-10">
-          {isFetching && <Loader />}
-          {isError && (
-            <div>
-              <p role="alert" className="mt-4 text-sm text-error">
-                Не удалось загрузить данные. Попробуй еще раз.
-              </p>
+      {isEmptyQuery && searchType === 'track' && (
+        <section className="mt-10" aria-labelledby="suggested-tracks-heading">
+          <h2 id="suggested-tracks-heading" className="mb-4 text-xl font-bold">
+            Попробуй послушать
+          </h2>
+
+          {suggestedTracks.isLoading && <Loader />}
+
+          {suggestedTracks.isError && (
+            <div role="alert" className="space-y-3">
+              <p className="text-error">Не удалось загрузить подборку.</p>
               <Button
-                className="mt-3"
-                disabled={isFetching}
-                onClick={() => void refetch()}
+                disabled={suggestedTracks.isFetching}
+                onClick={() => void suggestedTracks.refetch()}
               >
-                Повторить
+                Попробовать снова
               </Button>
             </div>
           )}
-          {searchType === 'artist' &&
-            artistSearch.data?.artists.length === 0 &&
-            !isFetching && (
-              <p role="status" className="mt-4 text-sm text-secondary">
-                Ничего не нашли. Попробуй изменить запрос.
-              </p>
-            )}
-          {searchType === 'artist' && (
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-              {artistSearch.data?.artists.map((artist) => (
-                <ArtistCard key={artist.id} id={artist.id} name={artist.name} />
-              ))}
+
+          {suggestedTracks.data?.length === 0 && (
+            <p className="text-secondary">Подборка пока пуста.</p>
+          )}
+
+          {suggestedTracks.data && <TrackGrid tracks={suggestedTracks.data} />}
+        </section>
+      )}
+
+      {isEmptyQuery && searchType === 'artist' && (
+        <section className="mt-10" aria-labelledby="suggested-artists-heading">
+          <h2 id="suggested-artists-heading" className="mb-4 text-xl font-bold">
+            Попробуй послушать
+          </h2>
+
+          {suggestedArtists.isLoading && <Loader />}
+
+          {suggestedArtists.isError && (
+            <div role="alert" className="space-y-3">
+              <p className="text-error">Не удалось загрузить подборку.</p>
+              <Button
+                disabled={suggestedArtists.isFetching}
+                onClick={() => void suggestedArtists.refetch()}
+              >
+                Попробовать снова
+              </Button>
             </div>
           )}
-          {searchType === 'album' &&
-            albumSearch.data?.['release-groups'].length === 0 &&
-            !isFetching && (
-              <p role="status" className="mt-4 text-sm text-secondary">
-                Ничего не нашли. Попробуй изменить запрос.
-              </p>
-            )}
-          {searchType === 'album' && (
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-              {albumSearch.data?.['release-groups'].map((album) => (
-                <AlbumCard
-                  key={album.id}
-                  id={album.id}
-                  title={album.title}
-                  artistName={formatArtistCredit(album['artist-credit'])}
+
+          {suggestedArtists.data?.length === 0 && (
+            <p className="text-secondary">Подборка пока пуста.</p>
+          )}
+
+          {suggestedArtists.data && (
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+              {suggestedArtists.data.map((artist) => (
+                <ArtistCard
+                  key={artist.id}
+                  id={artist.id}
+                  name={artist.name}
+                  handle={artist.handle}
+                  coverUrl={
+                    artist.profile_picture?.['480x480'] ||
+                    artist.profile_picture?.['1000x1000'] ||
+                    artist.profile_picture?.['150x150']
+                  }
                 />
               ))}
             </div>
           )}
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+        </section>
+      )}
+
+      {canShowResults && !ready && (
+        <div className="mt-10">
+          <Loader />
+        </div>
+      )}
+      {ready && searchType === 'track' && (
+        <div className="mt-10">
+          <AudiusTrackResults query={debouncedQuery} />
+        </div>
+      )}
+      {ready && searchType !== 'track' && (
+        <div className="mt-10">
+          {activeSearch.isFetching && !activeSearch.data && <Loader />}
+          {activeSearch.isError && (
+            <div role="alert" className="mb-4 space-y-3">
+              <p className="text-error">Не удалось загрузить данные Audius.</p>
+              <Button
+                disabled={activeSearch.isFetching}
+                onClick={() => void activeSearch.refetch()}
+              >
+                Попробовать снова
+              </Button>
+            </div>
+          )}
+          {activeSearch.data?.length === 0 && (
+            <p role="status" className="text-secondary">
+              Ничего не нашли. Попробуй изменить запрос или вернуться на
+              предыдущую страницу.
+            </p>
+          )}
+          {searchType === 'artist' ? (
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+              {artistSearch.data?.map((artist) => (
+                <ArtistCard
+                  key={artist.id}
+                  id={artist.id}
+                  name={artist.name}
+                  handle={artist.handle}
+                  coverUrl={
+                    artist.profile_picture?.['480x480'] ||
+                    artist.profile_picture?.['1000x1000'] ||
+                    artist.profile_picture?.['150x150']
+                  }
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+              {albumSearch.data?.map((album) => (
+                <AlbumCard
+                  key={album.id}
+                  id={album.id}
+                  title={album.playlist_name}
+                  artistName={album.user.name}
+                  coverUrl={
+                    album.artwork?.['480x480'] ||
+                    album.artwork?.['1000x1000'] ||
+                    album.artwork?.['150x150']
+                  }
+                />
+              ))}
+            </div>
+          )}
+          <div className="mt-6 flex items-center gap-3">
             <Button
-              onClick={() => handlePageChange(page - 1)}
-              disabled={page <= 1 || isFetching}
+              onClick={() => changePage(page - 1)}
+              disabled={page <= 1 || activeSearch.isFetching}
             >
               Назад
             </Button>
-            <span className="text-sm text-secondary">
-              Страница {page}
-              {activeSearch.data && ` из ${totalPages}`}
-            </span>
+            <span className="text-sm text-secondary">Страница {page}</span>
             <Button
-              onClick={() => handlePageChange(page + 1)}
+              onClick={() => changePage(page + 1)}
               disabled={
-                !activeSearch.data ||
-                isError ||
-                isFetching ||
-                page >= totalPages
+                activeSearch.isFetching ||
+                activeSearch.isError ||
+                (activeSearch.data?.length ?? 0) < 10
               }
             >
               Вперёд

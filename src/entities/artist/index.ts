@@ -1,3 +1,7 @@
 export { ArtistCard } from './ui/ArtistCard'
-export { searchArtists } from './api/artistApi'
-export { getArtistById } from './api/artistApi'
+export {
+  searchArtists,
+  getArtistById,
+  getSuggestedArtists,
+} from './api/artistApi'
+export type { Artist } from './model/types'
