@@ -37,10 +37,9 @@ export const Player = () => {
   })
 
   const [volume, setVolume] = useState(1)
-  const resumeTrackIdRef = useRef<string | null>(null)
   const previousTrack = usePlayerStore((state) => state.previousTrack)
   const queuePanelRef = useRef<HTMLDivElement | null>(null)
-  const setTrack = usePlayerStore((state) => state.setTrack)
+  const playTrack = usePlayerStore((state) => state.playTrack)
   const playbackRequestId = usePlayerStore((state) => state.playbackRequestId)
   const handledPlayRequestRef = useRef(0)
   const playbackCommand = usePlayerStore((state) => state.playbackCommand)
@@ -67,15 +66,11 @@ export const Player = () => {
 
     if (!audio || !trackId) return
 
-    const hasNewRequest = playbackRequestId !== handledPlayRequestRef.current
-    const shouldResume = resumeTrackIdRef.current === trackId
-
-    if (!hasNewRequest && !shouldResume) return
+    if (playbackRequestId === handledPlayRequestRef.current) return
 
     handledPlayRequestRef.current = playbackRequestId
-    resumeTrackIdRef.current = null
 
-    if (hasNewRequest && playbackCommand === 'pause') {
+    if (playbackCommand === 'pause') {
       audio.pause()
       return
     }
@@ -166,43 +161,11 @@ export const Player = () => {
   }
 
   const handleNextTrack = () => {
-    if (!canGoNext) {
-      return
-    }
-
-    const nextTrackItem = queue[currentIndex + 1]
-
-    if (!nextTrackItem) {
-      return
-    }
-
-    const audio = audioRef.current
-    if (audio && !audio.paused) {
-      resumeTrackIdRef.current = nextTrackItem.id
-    } else {
-      resumeTrackIdRef.current = null
-    }
-    nextTrack()
+    if (canGoNext) nextTrack()
   }
 
   const handlePreviousTrack = () => {
-    if (!canGoPrevious) {
-      return
-    }
-
-    const previousTrackItem = queue[currentIndex - 1]
-
-    if (!previousTrackItem) {
-      return
-    }
-
-    const audio = audioRef.current
-    if (audio && !audio.paused) {
-      resumeTrackIdRef.current = previousTrackItem.id
-    } else {
-      resumeTrackIdRef.current = null
-    }
-    previousTrack()
+    if (canGoPrevious) previousTrack()
   }
 
   const handleQueueSelect = (trackId: string) => {
@@ -213,16 +176,7 @@ export const Player = () => {
     }
 
     queuePanelRef.current?.hidePopover()
-
-    if (track.id === currentTrack?.id) {
-      const audio = audioRef.current
-      if (audio && audio.paused) {
-        void handleTogglePlayback()
-      }
-      return
-    }
-    resumeTrackIdRef.current = track.id
-    setTrack(track)
+    playTrack(track)
   }
 
   return (
@@ -606,17 +560,8 @@ export const Player = () => {
         onEnded={() => {
           setLoadingTrackId(null)
           setIsPlaying(false)
-          resumeTrackIdRef.current = null
-
-          if (!canGoNext) return
-
-          const next = queue[currentIndex + 1]
-          if (!next) return
-
-          resumeTrackIdRef.current = next.id
-          nextTrack()
+          nextTrack({ autoplay: true })
         }}
-
         onVolumeChange={(event) => setVolume(event.currentTarget.volume)}
         onDurationChange={(event) => {
           const seconds = event.currentTarget.duration

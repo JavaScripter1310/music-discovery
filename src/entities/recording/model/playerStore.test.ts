@@ -86,6 +86,12 @@ describe('usePlayerStore: граничные случаи', () => {
     expect(usePlayerStore.getState().currentTrack).toBeNull()
   })
 
+  it('при пустой очереди nextTrack с autoplay не отправляет команду', () => {
+    usePlayerStore.getState().nextTrack({ autoplay: true })
+
+    expect(usePlayerStore.getState().playbackRequestId).toBe(0)
+  })
+
   it('не оставляет в очереди недоступные треки', () => {
     const unavailableTrack: AudiusTrack = {
       ...secondTrack,
@@ -103,5 +109,59 @@ describe('usePlayerStore: граничные случаи', () => {
       .setQueue([firstTrack, unavailableTrack, gatedTrack])
 
     expect(usePlayerStore.getState().queue).toEqual([firstTrack])
+  })
+})
+
+describe('usePlayerStore: запуск при переключении', () => {
+  it('nextTrack во время воспроизведения запускает следующий трек', () => {
+    usePlayerStore.getState().setQueue([firstTrack, secondTrack])
+    usePlayerStore.getState().setTrack(firstTrack)
+    usePlayerStore.getState().setIsPlaying(true)
+
+    usePlayerStore.getState().nextTrack()
+
+    const state = usePlayerStore.getState()
+    expect(state.currentTrack).toEqual(secondTrack)
+    expect(state.playbackCommand).toBe('play')
+    expect(state.playbackRequestId).toBe(1)
+  })
+
+  it('nextTrack на паузе меняет трек без команды запуска', () => {
+    usePlayerStore.getState().setQueue([firstTrack, secondTrack])
+    usePlayerStore.getState().setTrack(firstTrack)
+
+    usePlayerStore.getState().nextTrack()
+
+    const state = usePlayerStore.getState()
+    expect(state.currentTrack).toEqual(secondTrack)
+    expect(state.playbackRequestId).toBe(0)
+  })
+
+  it('nextTrack с autoplay запускает трек, даже если плеер на паузе', () => {
+    usePlayerStore.getState().setQueue([firstTrack, secondTrack])
+    usePlayerStore.getState().setTrack(firstTrack)
+
+    usePlayerStore.getState().nextTrack({ autoplay: true })
+
+    const state = usePlayerStore.getState()
+    expect(state.currentTrack).toEqual(secondTrack)
+    expect(state.playbackCommand).toBe('play')
+    expect(state.playbackRequestId).toBe(1)
+  })
+
+  it('previousTrack сохраняет воспроизведение и учитывает autoplay', () => {
+    usePlayerStore.getState().setQueue([firstTrack, secondTrack])
+    usePlayerStore.getState().setTrack(secondTrack)
+    usePlayerStore.getState().setIsPlaying(true)
+
+    usePlayerStore.getState().previousTrack()
+    expect(usePlayerStore.getState().currentTrack).toEqual(firstTrack)
+    expect(usePlayerStore.getState().playbackRequestId).toBe(1)
+
+    usePlayerStore.getState().setIsPlaying(false)
+    usePlayerStore.getState().nextTrack()
+    usePlayerStore.getState().previousTrack({ autoplay: true })
+    expect(usePlayerStore.getState().currentTrack).toEqual(firstTrack)
+    expect(usePlayerStore.getState().playbackRequestId).toBe(2)
   })
 })

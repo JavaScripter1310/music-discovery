@@ -6,14 +6,44 @@ type PlayerState = {
   setTrack: (track: AudiusTrack) => void
   queue: AudiusTrack[]
   setQueue: (tracks: AudiusTrack[]) => void
-  nextTrack: () => void
-  previousTrack: () => void
+  nextTrack: (options?: SwitchOptions) => void
+  previousTrack: (options?: SwitchOptions) => void
   playbackRequestId: number
   playTrack: (track: AudiusTrack) => void
   isPlaying: boolean
   setIsPlaying: (value: boolean) => void
   playbackCommand: 'play' | 'pause'
   pauseTrack: () => void
+}
+
+type SwitchOptions = {
+  /** Запустить трек даже на паузе, например после окончания предыдущего. */
+  autoplay?: boolean
+}
+
+// Переход к соседнему треку очереди. Без autoplay сохраняет текущее
+// состояние: играло — продолжает играть, стояло на паузе — остаётся на паузе.
+const switchTrack = (
+  state: PlayerState,
+  step: 1 | -1,
+  options?: SwitchOptions,
+): Partial<PlayerState> => {
+  const index = state.queue.findIndex(
+    (track) => track.id === state.currentTrack?.id,
+  )
+  if (index === -1) return {}
+
+  const target = state.queue[index + step]
+  if (!target) return {}
+
+  const shouldPlay = options?.autoplay ?? state.isPlaying
+  if (!shouldPlay) return { currentTrack: target }
+
+  return {
+    currentTrack: target,
+    playbackCommand: 'play',
+    playbackRequestId: state.playbackRequestId + 1,
+  }
 }
 
 export const usePlayerStore = create<PlayerState>((set) => ({
@@ -41,41 +71,6 @@ export const usePlayerStore = create<PlayerState>((set) => ({
         (track) => track.is_streamable && !track.is_stream_gated,
       ),
     }),
-  nextTrack: () =>
-    set((state) => {
-      const index = state.queue.findIndex(
-        (track) => track.id === state.currentTrack?.id,
-      )
-
-      if (index === -1) {
-        return state
-      }
-
-      const next = state.queue[index + 1]
-
-      if (!next) {
-        return state
-      }
-
-      return { currentTrack: next }
-    }),
-
-  previousTrack: () =>
-    set((state) => {
-      const index = state.queue.findIndex(
-        (track) => track.id === state.currentTrack?.id,
-      )
-
-      if (index <= 0) {
-        return state
-      }
-
-      const previous = state.queue[index - 1]
-
-      if (!previous) {
-        return state
-      }
-
-      return { currentTrack: previous }
-    }),
+  nextTrack: (options) => set((state) => switchTrack(state, 1, options)),
+  previousTrack: (options) => set((state) => switchTrack(state, -1, options)),
 }))
