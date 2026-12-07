@@ -12,6 +12,8 @@ import {
 import { formatDuration } from '@/shared/lib/formatDuration'
 import { ScrollingText } from '@/shared/ui/ScrollingText'
 import { PlayerQueue } from './PlayerQueue'
+import { SeekBar } from './SeekBar'
+import { PlaybackStatus } from './PlaybackStatus'
 import { useAudioPlayer } from '../model/useAudioPlayer'
 import { Button } from '@/shared/ui/Button'
 import type { CSSProperties } from 'react'
@@ -39,10 +41,6 @@ export const Player = () => {
 
   const queuePanelRef = useRef<HTMLDivElement | null>(null)
   const fullPlayerRef = useRef<HTMLDialogElement | null>(null)
-  const [seekHover, setSeekHover] = useState<{
-    percent: number
-    seconds: number
-  } | null>(null)
   const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null)
 
   if (!currentTrack || !audioProps) {
@@ -197,60 +195,13 @@ export const Player = () => {
               {formatDuration(currentTime * 1000)}
             </p>
 
-            <div
-              className="relative min-w-0 flex-1"
-              onPointerLeave={() => setSeekHover(null)}
-              onPointerMove={(event) => {
-                if (event.pointerType === 'touch' || duration <= 0) return
-
-                const rect = event.currentTarget.getBoundingClientRect()
-                const percent = Math.max(
-                  0,
-                  Math.min(1, (event.clientX - rect.left) / rect.width),
-                )
-
-                setSeekHover({
-                  percent,
-                  seconds: percent * duration,
-                })
-              }}
-            >
-              <input
-                type="range"
-                min={0}
-                max={duration || 1}
-                step={0.1}
-                value={Math.min(currentTime, duration)}
-                disabled={duration <= 0 || hasError}
-                onChange={(event) => seek(Number(event.target.value))}
-                aria-label="Позиция воспроизведения"
-                className="player-range block w-full"
-                style={
-                  {
-                    '--range-progress': `${
-                      duration > 0
-                        ? Math.max(
-                            0,
-                            Math.min(100, (currentTime / duration) * 100),
-                          )
-                        : 0
-                    }%`,
-                  } as CSSProperties
-                }
-              />
-
-              {seekHover && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-full mb-1 -translate-x-1/2 rounded-md bg-hover px-2 py-1 text-xs tabular-nums text-primary shadow-lg"
-                  style={{
-                    left: `clamp(24px, ${seekHover.percent * 100}%, calc(100% - 24px))`,
-                  }}
-                >
-                  {formatDuration(seekHover.seconds * 1000)}
-                </span>
-              )}
-            </div>
+            <SeekBar
+              currentTime={currentTime}
+              duration={duration}
+              disabled={hasError}
+              onSeek={seek}
+              className="flex-1"
+            />
 
             <p className="w-12 shrink-0 text-center text-xs tabular-nums text-secondary">
               {formatDuration((duration || currentTrack.duration) * 1000)}
@@ -346,16 +297,11 @@ export const Player = () => {
             </div>
 
             <div className="mt-6">
-              <input
-                type="range"
-                min={0}
-                max={duration || 1}
-                step={0.1}
-                value={Math.min(currentTime, duration)}
-                disabled={duration <= 0 || hasError}
-                onChange={(event) => seek(Number(event.target.value))}
-                aria-label="Позиция воспроизведения"
-                className="min-h-11 w-full accent-accent"
+              <SeekBar
+                currentTime={currentTime}
+                duration={duration}
+                disabled={hasError}
+                onSeek={seek}
               />
 
               <div className="flex justify-between text-xs tabular-nums text-secondary">
@@ -403,23 +349,11 @@ export const Player = () => {
               </button>
             </div>
 
-            {isLoading && (
-              <p role="status" className="mt-2 text-sm text-secondary">
-                Загружаем трек…
-              </p>
-            )}
-
-            {hasError && (
-              <div role="alert" className="mt-2 space-y-2">
-                <p className="text-sm text-error">
-                  Не удалось воспроизвести трек. Проверь соединение и попробуй
-                  снова.
-                </p>
-                <Button type="button" onClick={() => void retry()}>
-                  Попробовать снова
-                </Button>
-              </div>
-            )}
+            <PlaybackStatus
+              isLoading={isLoading}
+              hasError={hasError}
+              onRetry={() => void retry()}
+            />
           </div>
           <section className="mt-8 min-w-0 border-t border-border pt-6 md:mt-6 md:border-t-0 md:border-l md:pl-6 md:pt-0">
             <PlayerQueue onSelect={handleQueueSelect} />
@@ -434,25 +368,12 @@ export const Player = () => {
         className="hidden"
       />
 
-      {isLoading && (
-        <p
-          role="status"
-          className="pointer-events-none absolute bottom-full left-4 z-20 mb-2 rounded-lg bg-surface px-3 py-2 text-xs text-secondary shadow-lg"
-        >
-          Загружаем трек…
-        </p>
-      )}
-
-      {hasError && (
-        <div role="alert" className="mt-2 space-y-2">
-          <p className="text-sm text-error">
-            Не удалось воспроизвести трек. Проверь соединение и попробуй снова.
-          </p>
-          <Button type="button" onClick={() => void retry()}>
-            Попробовать снова
-          </Button>
-        </div>
-      )}
+      <PlaybackStatus
+        isLoading={isLoading}
+        hasError={hasError}
+        onRetry={() => void retry()}
+        loadingClassName="pointer-events-none absolute bottom-full left-4 z-20 mb-2 rounded-lg bg-surface px-3 py-2 text-xs text-secondary shadow-lg"
+      />
     </div>
   )
 }
