@@ -1,9 +1,5 @@
-import {
-  usePlayerStore,
-  getAudiusStreamUrl,
-  FavoriteTrackButton,
-} from '@/entities/recording'
-import { useEffect, useRef, useState } from 'react'
+import { usePlayerStore, FavoriteTrackButton } from '@/entities/recording'
+import { useRef, useState } from 'react'
 import {
   Play,
   Pause,
@@ -16,74 +12,40 @@ import {
 import { formatDuration } from '@/shared/lib/formatDuration'
 import { ScrollingText } from '@/shared/ui/ScrollingText'
 import { PlayerQueue } from './PlayerQueue'
+import { useAudioPlayer } from '../model/useAudioPlayer'
 import { Button } from '@/shared/ui/Button'
 import type { CSSProperties } from 'react'
 
 export const Player = () => {
   const currentTrack = usePlayerStore((state) => state.currentTrack)
-  const [failedTrackId, setFailedTrackId] = useState<string | null>(null)
-  const [loadingTrackId, setLoadingTrackId] = useState<string | null>(null)
-  const audioRef = useRef<HTMLAudioElement | null>(null)
-  const isPlaying = usePlayerStore((state) => state.isPlaying)
-  const setIsPlaying = usePlayerStore((state) => state.setIsPlaying)
-  const [position, setPosition] = useState({
-    trackId: '',
-    seconds: 0,
-  })
-
-  const [mediaDuration, setMediaDuration] = useState({
-    trackId: '',
-    seconds: 0,
-  })
-
-  const [volume, setVolume] = useState(1)
-  const previousTrack = usePlayerStore((state) => state.previousTrack)
-  const queuePanelRef = useRef<HTMLDivElement | null>(null)
+  const queue = usePlayerStore((state) => state.queue)
   const playTrack = usePlayerStore((state) => state.playTrack)
-  const playbackRequestId = usePlayerStore((state) => state.playbackRequestId)
-  const handledPlayRequestRef = useRef(0)
-  const playbackCommand = usePlayerStore((state) => state.playbackCommand)
+  const nextTrack = usePlayerStore((state) => state.nextTrack)
+  const previousTrack = usePlayerStore((state) => state.previousTrack)
+
+  const {
+    audioProps,
+    isPlaying,
+    isLoading,
+    hasError,
+    currentTime,
+    duration,
+    volume,
+    setVolume,
+    togglePlayback,
+    retry,
+    seek,
+  } = useAudioPlayer(currentTrack)
+
+  const queuePanelRef = useRef<HTMLDivElement | null>(null)
   const fullPlayerRef = useRef<HTMLDialogElement | null>(null)
   const [seekHover, setSeekHover] = useState<{
     percent: number
     seconds: number
   } | null>(null)
-
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = volume
-    }
-  }, [volume, currentTrack?.id])
-
   const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null)
 
-  const queue = usePlayerStore((state) => state.queue)
-  const nextTrack = usePlayerStore((state) => state.nextTrack)
-
-  useEffect(() => {
-    const audio = audioRef.current
-    const trackId = currentTrack?.id
-
-    if (!audio || !trackId) return
-
-    if (playbackRequestId === handledPlayRequestRef.current) return
-
-    handledPlayRequestRef.current = playbackRequestId
-
-    if (playbackCommand === 'pause') {
-      audio.pause()
-      return
-    }
-
-    void audio.play().catch((error: unknown) => {
-      if (audioRef.current !== audio) return
-      if (error instanceof DOMException && error.name === 'AbortError') return
-
-      setFailedTrackId(trackId)
-    })
-  }, [currentTrack?.id, playbackRequestId, playbackCommand])
-
-  if (!currentTrack) {
+  if (!currentTrack || !audioProps) {
     return null
   }
 
@@ -95,70 +57,6 @@ export const Player = () => {
     currentTrack.artwork?.['480x480']?.trim() ||
     currentTrack.artwork?.['1000x1000']?.trim() ||
     currentTrack.artwork?.['150x150']?.trim()
-
-  const currentTime =
-    position.trackId === currentTrack.id ? position.seconds : 0
-
-  const duration =
-    mediaDuration.trackId === currentTrack.id ? mediaDuration.seconds : 0
-
-  const syncPlaybackState = (audio: HTMLAudioElement) => {
-    if (audioRef.current !== audio) return
-
-    setIsPlaying(!audio.paused && !audio.ended)
-  }
-
-  const handleTogglePlayback = async () => {
-    const audio = audioRef.current
-
-    if (!audio) {
-      return
-    }
-    try {
-      if (audio.paused) {
-        await audio.play()
-      } else {
-        audio.pause()
-      }
-    } catch {
-      setFailedTrackId(currentTrack.id)
-    }
-  }
-
-  const handleRetryPlayback = async () => {
-    const audio = audioRef.current
-
-    if (!audio) {
-      return
-    }
-    setFailedTrackId(null)
-    setLoadingTrackId(currentTrack.id)
-
-    try {
-      audio.load()
-      await audio.play()
-    } catch (error: unknown) {
-      if (audioRef.current !== audio) return
-      if (error instanceof DOMException && error.name === 'AbortError') return
-
-      setLoadingTrackId(null)
-      setFailedTrackId(currentTrack.id)
-    }
-  }
-
-  const handleSeek = (seconds: number) => {
-    const audio = audioRef.current
-    if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) {
-      return
-    }
-    const clampedSeconds = Math.max(0, Math.min(seconds, audio.duration))
-    audio.currentTime = clampedSeconds
-
-    setPosition({
-      trackId: currentTrack.id,
-      seconds: audio.currentTime,
-    })
-  }
 
   const handleNextTrack = () => {
     if (canGoNext) nextTrack()
@@ -249,7 +147,7 @@ export const Player = () => {
             <button
               type="button"
               className="group inline-flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent"
-              onClick={() => void handleTogglePlayback()}
+              onClick={togglePlayback}
               aria-label={
                 isPlaying ? 'Приостановить трек' : 'Воспроизвести трек'
               }
@@ -323,8 +221,8 @@ export const Player = () => {
                 max={duration || 1}
                 step={0.1}
                 value={Math.min(currentTime, duration)}
-                disabled={duration <= 0 || failedTrackId === currentTrack.id}
-                onChange={(event) => handleSeek(Number(event.target.value))}
+                disabled={duration <= 0 || hasError}
+                onChange={(event) => seek(Number(event.target.value))}
                 aria-label="Позиция воспроизведения"
                 className="player-range block w-full"
                 style={
@@ -454,8 +352,8 @@ export const Player = () => {
                 max={duration || 1}
                 step={0.1}
                 value={Math.min(currentTime, duration)}
-                disabled={duration <= 0 || failedTrackId === currentTrack.id}
-                onChange={(event) => handleSeek(Number(event.target.value))}
+                disabled={duration <= 0 || hasError}
+                onChange={(event) => seek(Number(event.target.value))}
                 aria-label="Позиция воспроизведения"
                 className="min-h-11 w-full accent-accent"
               />
@@ -482,7 +380,7 @@ export const Player = () => {
               <button
                 type="button"
                 className="inline-flex size-16 shrink-0 items-center justify-center  rounded-full bg-accent text-app transition-colors duration-200 hover:bg-accent-soft motion-reduce:transition-none "
-                onClick={() => void handleTogglePlayback()}
+                onClick={togglePlayback}
                 aria-label={
                   isPlaying ? 'Приостановить трек' : 'Воспроизвести трек'
                 }
@@ -505,23 +403,19 @@ export const Player = () => {
               </button>
             </div>
 
-            {loadingTrackId === currentTrack.id &&
-              failedTrackId !== currentTrack.id && (
-                <p role="status" className="mt-2 text-sm text-secondary">
-                  Загружаем трек…
-                </p>
-              )}
+            {isLoading && (
+              <p role="status" className="mt-2 text-sm text-secondary">
+                Загружаем трек…
+              </p>
+            )}
 
-            {failedTrackId === currentTrack.id && (
+            {hasError && (
               <div role="alert" className="mt-2 space-y-2">
                 <p className="text-sm text-error">
                   Не удалось воспроизвести трек. Проверь соединение и попробуй
                   снова.
                 </p>
-                <Button
-                  type="button"
-                  onClick={() => void handleRetryPlayback()}
-                >
+                <Button type="button" onClick={() => void retry()}>
                   Попробовать снова
                 </Button>
               </div>
@@ -535,79 +429,26 @@ export const Player = () => {
 
       <audio
         key={currentTrack.id}
-        preload="none"
-        src={getAudiusStreamUrl(currentTrack.id)}
+        {...audioProps}
         aria-label={`Прослушивание: ${currentTrack.title}`}
         className="hidden"
-        ref={audioRef}
-        onWaiting={(event) => {
-          if (audioRef.current !== event.currentTarget) return
-          if (!event.currentTarget.paused) {
-            setLoadingTrackId(currentTrack.id)
-          }
-        }}
-        onCanPlay={() => setLoadingTrackId(null)}
-        onPlay={(event) => syncPlaybackState(event.currentTarget)}
-        onPlaying={(event) => {
-          setLoadingTrackId(null)
-          syncPlaybackState(event.currentTarget)
-        }}
-        onPause={(event) => {
-          setLoadingTrackId(null)
-          syncPlaybackState(event.currentTarget)
-        }}
-
-        onEnded={() => {
-          setLoadingTrackId(null)
-          setIsPlaying(false)
-          nextTrack({ autoplay: true })
-        }}
-        onVolumeChange={(event) => setVolume(event.currentTarget.volume)}
-        onDurationChange={(event) => {
-          const seconds = event.currentTarget.duration
-
-          setMediaDuration({
-            trackId: currentTrack.id,
-            seconds: Number.isFinite(seconds) && seconds > 0 ? seconds : 0,
-          })
-        }}
-        onTimeUpdate={(event) =>
-          setPosition({
-            trackId: currentTrack.id,
-            seconds: event.currentTarget.currentTime,
-          })
-        }
-        onError={(event) => {
-          if (audioRef.current !== event.currentTarget) return
-
-          event.currentTarget.pause()
-          setIsPlaying(false)
-          setLoadingTrackId(null)
-          setFailedTrackId(currentTrack.id)
-        }}
-        onLoadStart={(event) => {
-          setFailedTrackId(null)
-          setLoadingTrackId(event.currentTarget.paused ? null : currentTrack.id)
-          syncPlaybackState(event.currentTarget)
-        }}
       />
 
-      {loadingTrackId === currentTrack.id &&
-        failedTrackId !== currentTrack.id && (
-          <p
-            role="status"
-            className="pointer-events-none absolute bottom-full left-4 z-20 mb-2 rounded-lg bg-surface px-3 py-2 text-xs text-secondary shadow-lg"
-          >
-            Загружаем трек…
-          </p>
-        )}
+      {isLoading && (
+        <p
+          role="status"
+          className="pointer-events-none absolute bottom-full left-4 z-20 mb-2 rounded-lg bg-surface px-3 py-2 text-xs text-secondary shadow-lg"
+        >
+          Загружаем трек…
+        </p>
+      )}
 
-      {failedTrackId === currentTrack.id && (
+      {hasError && (
         <div role="alert" className="mt-2 space-y-2">
           <p className="text-sm text-error">
             Не удалось воспроизвести трек. Проверь соединение и попробуй снова.
           </p>
-          <Button type="button" onClick={() => void handleRetryPlayback()}>
+          <Button type="button" onClick={() => void retry()}>
             Попробовать снова
           </Button>
         </div>
