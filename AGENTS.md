@@ -1,4 +1,4 @@
-# Codex working agreement — MelodyHub
+# Codex working agreement — Music Discovery
 
 Read `docs/PROJECT.md`, `docs/DESIGN_SYSTEM.md`, `docs/ARCHITECTURE.md`, and `docs/ROADMAP.md` before proposing implementation. Treat these as the source of truth; ask before changing requirements.
 

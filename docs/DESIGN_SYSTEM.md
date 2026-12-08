@@ -1,4 +1,4 @@
-# MelodyHub — Design system
+# Music Discovery — Design system
 
 ## Direction
 Dark Editorial Music: deep graphite backgrounds, warm pink and lilac accents, immersive artwork, restrained motion, generous spacing. Original brand identity, not a clone of another music service.
