@@ -1,5 +1,5 @@
 import { Link, useParams, useSearchParams } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { getArtistById } from '@/entities/artist'
 import { getAlbumsByArtist, AlbumCard } from '@/entities/album'
 import { getArtistTracks } from '@/entities/recording'
@@ -23,13 +23,24 @@ export function ArtistPage() {
     enabled: Boolean(artistId),
     refetchOnWindowFocus: false,
   })
+  const albumsPageOptions = (pageNumber: number) =>
+    queryOptions({
+      queryKey: ['audius', 'artist-albums', artistId, pageNumber],
+      queryFn: ({ signal }) =>
+        getAlbumsByArtist(artistId, signal, (pageNumber - 1) * 10),
+      refetchOnWindowFocus: false,
+    })
   const albumsQuery = useQuery({
-    queryKey: ['audius', 'artist-albums', artistId, albumsPage],
-    queryFn: ({ signal }) =>
-      getAlbumsByArtist(artistId, signal, (albumsPage - 1) * 10),
+    ...albumsPageOptions(albumsPage),
     enabled: artistQuery.isSuccess,
-    refetchOnWindowFocus: false,
   })
+  // Audius может вернуть неполную страницу, даже если дальше есть альбомы,
+  // поэтому о следующей странице узнаём, загрузив её заранее.
+  const nextAlbumsQuery = useQuery({
+    ...albumsPageOptions(albumsPage + 1),
+    enabled: (albumsQuery.data?.length ?? 0) > 0,
+  })
+  const hasNextAlbumsPage = (nextAlbumsQuery.data?.length ?? 0) > 0
   const tracksQuery = useQuery({
     queryKey: ['audius', 'artist-tracks', artistId, page],
     queryFn: ({ signal }) => getArtistTracks(artistId, signal, (page - 1) * 10),
@@ -179,7 +190,7 @@ export function ArtistPage() {
               Страница {albumsPage}
             </span>
             <Button
-              disabled={albumsQuery.isFetching || albumsQuery.data.length < 10}
+              disabled={albumsQuery.isFetching || !hasNextAlbumsPage}
               onClick={() => changePage('albumsPage', albumsPage + 1)}
             >
               Вперёд

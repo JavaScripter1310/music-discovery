@@ -41,7 +41,18 @@ export function SearchPage() {
     ready && searchType === 'album',
     (page - 1) * 10,
   )
+  // Audius может вернуть неполную страницу альбомов, даже если дальше есть
+  // результаты, поэтому о следующей странице узнаём, загрузив её заранее.
+  const nextAlbumSearch = useAlbumSearch(
+    debouncedQuery,
+    ready && searchType === 'album' && (albumSearch.data?.length ?? 0) > 0,
+    page * 10,
+  )
   const activeSearch = searchType === 'album' ? albumSearch : artistSearch
+  const hasNextPage =
+    searchType === 'album'
+      ? (nextAlbumSearch.data?.length ?? 0) > 0
+      : (artistSearch.data?.length ?? 0) >= 10
 
   const changeType = (type: SearchType) => {
     const params = new URLSearchParams(searchParams)
@@ -245,9 +256,7 @@ export function SearchPage() {
             <Button
               onClick={() => changePage(page + 1)}
               disabled={
-                activeSearch.isFetching ||
-                activeSearch.isError ||
-                (activeSearch.data?.length ?? 0) < 10
+                activeSearch.isFetching || activeSearch.isError || !hasNextPage
               }
             >
               Вперёд
