@@ -38,3 +38,11 @@ export async function getAlbumById(id: string, signal?: AbortSignal) {
   if (!album || !album.is_album) throw new Error('Альбом не найден')
   return album
 }
+
+export async function getTrendingAlbums(signal?: AbortSignal) {
+  const response = await audiusApi.get<AudiusResponse<Album[]>>(
+    'playlists/trending',
+    { params: { type: 'album', limit: 10 }, signal },
+  )
+  return response.data.data.filter((album) => album.is_album)
+}

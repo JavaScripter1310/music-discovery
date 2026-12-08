@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router'
 import { ArtistCard, getSuggestedArtists } from '@/entities/artist'
-import { AlbumCard } from '@/entities/album'
+import { AlbumCard, getTrendingAlbums } from '@/entities/album'
 import { useDebounce } from '@/shared/hooks/useDebounce'
 import { Loader } from '@/shared/ui/Loader'
 import { Button } from '@/shared/ui/Button'
@@ -84,6 +84,14 @@ export function SearchPage() {
     queryKey: ['audius', 'suggested-artists'],
     queryFn: ({ signal }) => getSuggestedArtists(signal),
     enabled: isEmptyQuery && searchType === 'artist',
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
+  })
+
+  const suggestedAlbums = useQuery({
+    queryKey: ['audius', 'trending-albums'],
+    queryFn: ({ signal }) => getTrendingAlbums(signal),
+    enabled: isEmptyQuery && searchType === 'album',
     staleTime: 1000 * 60 * 5,
     refetchOnWindowFocus: false,
   })
@@ -174,6 +182,50 @@ export function SearchPage() {
                     artist.profile_picture?.['480x480'] ||
                     artist.profile_picture?.['1000x1000'] ||
                     artist.profile_picture?.['150x150']
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {isEmptyQuery && searchType === 'album' && (
+        <section className="mt-10" aria-labelledby="suggested-albums-heading">
+          <h2 id="suggested-albums-heading" className="mb-4 text-xl font-bold">
+            Популярные альбомы
+          </h2>
+
+          {suggestedAlbums.isLoading && <Loader />}
+
+          {suggestedAlbums.isError && (
+            <div role="alert" className="space-y-3">
+              <p className="text-error">Не удалось загрузить подборку.</p>
+              <Button
+                disabled={suggestedAlbums.isFetching}
+                onClick={() => void suggestedAlbums.refetch()}
+              >
+                Попробовать снова
+              </Button>
+            </div>
+          )}
+
+          {suggestedAlbums.data?.length === 0 && (
+            <p className="text-secondary">Подборка пока пуста.</p>
+          )}
+
+          {suggestedAlbums.data && (
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+              {suggestedAlbums.data.map((album) => (
+                <AlbumCard
+                  key={album.id}
+                  id={album.id}
+                  title={album.playlist_name}
+                  artistName={album.user.name}
+                  coverUrl={
+                    album.artwork?.['480x480'] ||
+                    album.artwork?.['1000x1000'] ||
+                    album.artwork?.['150x150']
                   }
                 />
               ))}

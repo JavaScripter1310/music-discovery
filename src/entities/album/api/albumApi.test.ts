@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { audiusApi } from '@/shared/api/audius'
-import { getAlbumById, getAlbumsByArtist, searchAlbums } from './albumApi'
+import {
+  getAlbumById,
+  getAlbumsByArtist,
+  getTrendingAlbums,
+  searchAlbums,
+} from './albumApi'
 import type { Album } from '../model/types'
 
 vi.mock('@/shared/api/audius', () => ({ audiusApi: { get: vi.fn() } }))
@@ -80,6 +85,21 @@ describe('каталог альбомов Audius', () => {
   it('обрабатывает отсутствующий альбом', async () => {
     vi.mocked(audiusApi.get).mockResolvedValueOnce({ data: { data: [] } })
     await expect(getAlbumById('missing')).rejects.toThrow('Альбом не найден')
+  })
+
+  it('запрашивает популярные альбомы и отсекает плейлисты', async () => {
+    vi.mocked(audiusApi.get).mockResolvedValueOnce({
+      data: { data: [album, { ...album, id: 'playlist', is_album: false }] },
+    })
+    const controller = new AbortController()
+    expect(await getTrendingAlbums(controller.signal)).toEqual([album])
+    expect(audiusApi.get).toHaveBeenCalledExactlyOnceWith(
+      'playlists/trending',
+      {
+        params: { type: 'album', limit: 10 },
+        signal: controller.signal,
+      },
+    )
   })
 
   it('сохраняет ошибку API для интерфейса повтора', async () => {
