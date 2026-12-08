@@ -39,10 +39,10 @@ export async function getAlbumById(id: string, signal?: AbortSignal) {
   return album
 }
 
-export async function getTrendingAlbums(signal?: AbortSignal) {
+export async function getTrendingAlbums(signal?: AbortSignal, offset = 0) {
   const response = await audiusApi.get<AudiusResponse<Album[]>>(
     'playlists/trending',
-    { params: { type: 'album', limit: 10 }, signal },
+    { params: { type: 'album', limit: 10, offset }, signal },
   )
   return response.data.data.filter((album) => album.is_album)
 }

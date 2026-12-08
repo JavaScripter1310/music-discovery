@@ -27,9 +27,9 @@ export async function getArtistById(id: string, signal?: AbortSignal) {
   return artist
 }
 
-export async function getSuggestedArtists(signal?: AbortSignal) {
+export async function getSuggestedArtists(signal?: AbortSignal, offset = 0) {
   const response = await audiusApi.get<AudiusResponse<Artist[]>>('users/top', {
-    params: { limit: 10 },
+    params: { limit: 10, offset },
     signal,
   })
   return response.data.data

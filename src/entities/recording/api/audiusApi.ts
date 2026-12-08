@@ -24,11 +24,15 @@ export const getAudiusStreamUrl = (trackId: string): string => {
   })
 }
 
-export const getTrendingAudiusTracks = async (signal?: AbortSignal) => {
+export const getTrendingAudiusTracks = async (
+  signal?: AbortSignal,
+  offset = 0,
+  limit = 10,
+) => {
   const response = await audiusApi.get<AudiusTracksResponse>(
     'tracks/trending',
     {
-      params: { limit: 10 },
+      params: { limit, offset },
       signal,
     },
   )

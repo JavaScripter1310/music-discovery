@@ -92,11 +92,11 @@ describe('каталог альбомов Audius', () => {
       data: { data: [album, { ...album, id: 'playlist', is_album: false }] },
     })
     const controller = new AbortController()
-    expect(await getTrendingAlbums(controller.signal)).toEqual([album])
+    expect(await getTrendingAlbums(controller.signal, 20)).toEqual([album])
     expect(audiusApi.get).toHaveBeenCalledExactlyOnceWith(
       'playlists/trending',
       {
-        params: { type: 'album', limit: 10 },
+        params: { type: 'album', limit: 10, offset: 20 },
         signal: controller.signal,
       },
     )

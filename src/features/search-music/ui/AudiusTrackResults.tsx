@@ -6,6 +6,7 @@ import {
 import { useAudiusTrackSearch } from '../model/useAudiusTrackSearch'
 import { PlaylistPicker } from '@/entities/playlist'
 import { Button } from '@/shared/ui/Button'
+import { LoadMoreButton } from '@/shared/ui/LoadMoreButton'
 
 interface AudiusTrackResultsProps {
   query: string
@@ -60,7 +61,13 @@ export const AudiusTrackResults = ({ query }: AudiusTrackResultsProps) => {
   }
 
   if (!data || data.length === 0) {
-    return <div>Ничего не нашли</div>
+    return (
+      <p role="status" className="text-secondary">
+        {query.trim()
+          ? 'Ничего не нашли. Попробуй изменить запрос.'
+          : 'Подборка пока пуста.'}
+      </p>
+    )
   }
 
   return (
@@ -95,27 +102,14 @@ export const AudiusTrackResults = ({ query }: AudiusTrackResultsProps) => {
         ))}
       </div>
 
-      {isFetchNextPageError && (
-        <p role="alert" className="mt-4 text-sm text-error">
-          Не удалось загрузить следующие треки. Попробуй ещё раз.
-        </p>
-      )}
-
-      {hasNextPage && (
-        <div className="mt-6 flex justify-center">
-          <Button
-            type="button"
-            onClick={() => void fetchNextPage()}
-            disabled={isFetching}
-          >
-            {isFetchingNextPage
-              ? 'Загружаем…'
-              : isFetchNextPageError
-                ? 'Попробовать снова'
-                : 'Показать ещё'}
-          </Button>
-        </div>
-      )}
+      <LoadMoreButton
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        isError={isFetchNextPageError}
+        disabled={isFetching}
+        onLoadMore={() => void fetchNextPage()}
+        errorText="Не удалось загрузить следующие треки. Попробуй ещё раз."
+      />
     </div>
   )
 }

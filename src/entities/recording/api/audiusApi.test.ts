@@ -4,6 +4,7 @@ import {
   searchAudiusTracks,
   getAlbumTracks,
   getArtistTracks,
+  getTrendingAudiusTracks,
 } from './audiusApi'
 import type { AudiusTrack } from '../model/audiusTypes'
 
@@ -74,6 +75,19 @@ describe('треки каталога Audius', () => {
         signal: controller.signal,
       },
     )
+  })
+
+  it('запрашивает популярные треки с заданной порцией и смещением', async () => {
+    vi.mocked(audiusApi.get).mockResolvedValueOnce({
+      data: { data: [firstTrack] },
+    })
+    expect(await getTrendingAudiusTracks(undefined, 20, 20)).toEqual([
+      firstTrack,
+    ])
+    expect(audiusApi.get).toHaveBeenCalledExactlyOnceWith('tracks/trending', {
+      params: { limit: 20, offset: 20 },
+      signal: undefined,
+    })
   })
 
   it('получает следующую страницу треков исполнителя', async () => {
