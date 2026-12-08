@@ -11,8 +11,11 @@
 
 - `app` — маршруты, MainLayout и QueryProvider.
 - `pages` — Home, Search, Artist, Album, Favorites, Playlists, Playlist и NotFound.
+  Home содержит FeaturedTrack; Artist — хуки подгрузки треков и альбомов в `model`.
 - `widgets` — Header, Sidebar, Player, NowPlaying и TrackGrid.
-- `features/search-music` — хуки поиска и результаты поиска треков.
+  Player: хук `useAudioPlayer` (работа с `<audio>`), SeekBar, PlaybackStatus, PlayerQueue.
+- `features/search-music` — хуки поиска и подборок с подгрузкой порциями
+  и компоненты ArtistResults, AlbumResults, AudiusTrackResults. Наружу экспортируются только компоненты.
 - `entities/artist` — тип профиля Audius, запросы и ArtistCard.
 - `entities/album` — тип альбома Audius, поиск, запросы и AlbumCard.
 - `entities/recording` — типы треков, запросы аудио, карточки, скелетоны,
@@ -20,8 +23,9 @@
 - `entities/playlist` — локальные плейлисты, хранилище и выбор плейлиста.
 - `shared/api/audius.ts` — единый Axios-клиент.
 - `shared/api/audiusTypes.ts` — общие типы ответа и изображения API.
-- `shared/ui` — Button, Input, Loader, ScrollingText и CoverImage.
-- `shared/hooks` и `shared/lib` — задержка ввода и форматирование длительности.
+- `shared/ui` — Button, Input, Loader, ScrollingText, CoverImage и LoadMoreButton.
+- `shared/hooks` и `shared/lib` — задержка ввода, форматирование длительности
+  и удаление дублей по id.
 - `src/index.css` — тема, базовые стили и оформление ползунков.
 
 ## Поток данных
