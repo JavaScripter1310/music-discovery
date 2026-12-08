@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { Disc3, TrendingUp } from 'lucide-react'
+import { TrendingUp } from 'lucide-react'
 import {
   getTrendingAudiusTracks,
   RecordingCard,
   RecordingCardSkeleton,
   usePlayerStore,
+  type AudiusTrack,
 } from '@/entities/recording'
+import { FeaturedTrack, FeaturedTrackSkeleton } from './FeaturedTrack'
 import { Button } from '@/shared/ui/Button'
 import { PlaylistPicker } from '@/entities/playlist'
 
@@ -25,48 +27,36 @@ export function HomePage() {
 
   const featuredTrack = trendingQuery.data?.[0]
 
-  const coverUrl =
-    featuredTrack?.artwork?.['480x480'] ||
-    featuredTrack?.artwork?.['1000x1000'] ||
-    featuredTrack?.artwork?.['150x150']
+  const togglePlay = (track: AudiusTrack) => {
+    if (currentTrackId === track.id && isPlaying) {
+      pauseTrack()
+      return
+    }
+
+    setQueue(trendingQuery.data ?? [track])
+    playTrack(track)
+  }
 
   return (
     <div>
-      {/* Ambient Hero */}
+      <h1 className="sr-only">Главная</h1>
 
-      <section className="relative isolate overflow-hidden rounded-[28px] border border-border bg-surface/70 p-6 backdrop-blur-2xl md:p-10">
-        {coverUrl && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10 scale-150 bg-cover bg-center opacity-25 blur-[80px] saturate-150"
-            style={{ backgroundImage: `url("${coverUrl}")` }}
-          />
-        )}
+      {trendingQuery.isLoading && !featuredTrack && <FeaturedTrackSkeleton />}
 
-        <Disc3
-          aria-hidden="true"
-          strokeWidth={0.5}
-          className="pointer-events-none absolute -right-10 -top-10 -z-10 size-80 rotate-12 text-accent/10 md:right-8"
+      {featuredTrack && (
+        <FeaturedTrack
+          track={featuredTrack}
+          isPlaying={currentTrackId === featuredTrack.id && isPlaying}
+          onTogglePlay={() => togglePlay(featuredTrack)}
+          listId="trending"
         />
+      )}
 
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent">
-          Открывай новое
-        </p>
-
-        <h1 className="mt-4 text-3xl font-black tracking-tight text-primary md:text-5xl">
-          У каждой музыки
-          <br />
-          своя история.
-        </h1>
-
-        <p className="mt-4 text-sm text-secondary md:text-base">
-          Найди звучание своего настроения.
-        </p>
-      </section>
-
-      {/* Популярные треки */}
-
-      <section className="mt-8" aria-labelledby="trending-heading">
+      <section
+        id="trending"
+        className="mt-8 scroll-mt-6"
+        aria-labelledby="trending-heading"
+      >
         <div className="mb-5 flex items-center justify-between">
           <h2
             id="trending-heading"
@@ -123,15 +113,7 @@ export function HomePage() {
                 }
                 disabled={!track.is_streamable || track.is_stream_gated}
                 isPlaying={currentTrackId === track.id && isPlaying}
-                onPlay={() => {
-                  if (currentTrackId === track.id && isPlaying) {
-                    pauseTrack()
-                    return
-                  }
-
-                  setQueue(trendingQuery.data)
-                  playTrack(track)
-                }}
+                onPlay={() => togglePlay(track)}
                 playlistAction={
                   <PlaylistPicker trackId={track.id} trackTitle={track.title} />
                 }
